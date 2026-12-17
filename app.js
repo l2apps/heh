@@ -10,6 +10,8 @@ const L = 'ABCD', EXAMS = window.EXAM_SETS || [], TYPES = {};
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /* So khớp linh hoạt: không phân biệt hoa thường, bỏ dấu câu, gộp khoảng trắng */
+/* Hai chữ cái cùng nhóm q.equiv (vd. hai từ giống nhau trong khung) được coi là như nhau */
+const eq = (q, a, b) => a === b || (q.equiv || []).some(g => g.includes(a) && g.includes(b));
 const nz = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,;:!?"“”]/g, ' ').replace(/\s+/g, ' ').trim();
 const svg = (d, extra) => `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="${extra || 'none'}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const IC = {
@@ -68,14 +70,14 @@ TYPES.order = {
 TYPES.cloze = {
   needsCheck: true,
   done: (q, a) => (a || []).filter(Boolean).length === q.answer.length,
-  grade(q, a) { a = a || []; return q.answer.filter((x, i) => a[i] === x).length / q.answer.length; },
+  grade(q, a) { a = a || []; return q.answer.filter((x, i) => eq(q, a[i], x)).length / q.answer.length; },
   show: q => q.answer.map((l, i) => `(${i + 1}) ${esc(q.bank[l])}`).join(' &nbsp; '),
   render(q, a, c) {
     a = a || [];
     const act = ui[q.id] !== undefined ? ui[q.id] : a.findIndex(x => !x);
     const text = esc(q.text).replace(/\{(\d+)\}/g, (m, n) => {
       const i = n - 1, l = a[i];
-      const cls = c.rev ? (l === q.answer[i] ? 'ok' : 'bad') : (i === act ? 'act' : '');
+      const cls = c.rev ? (eq(q, l, q.answer[i]) ? 'ok' : 'bad') : (i === act ? 'act' : '');
       return `<button type="button" class="blank ${l ? 'filled' : ''} ${cls}" data-b="${i}" ${c.locked ? 'disabled' : ''}>${l ? `(${n}) ${esc(q.bank[l])}` : `(${n})`}</button>`;
     });
     const bank = Object.keys(q.bank).map(l => `<button type="button" class="bank-word" data-w="${l}" ${a.includes(l) || c.locked ? 'disabled' : ''}><b>${l}</b>${esc(q.bank[l])}</button>`).join('');
@@ -97,6 +99,22 @@ TYPES.cloze = {
     });
   }
 };
+
+
+/* Nối: mỗi dòng 1-n chọn một lựa chọn A-F trong khung (dùng lại cách chấm và thao tác của cloze) */
+TYPES.match = Object.assign({}, TYPES.cloze, {
+  show: q => '<ol class="ans-list">' + q.answer.map((l, i) => `<li>${esc(q.items[i])} → <b>${l}. ${esc(q.bank[l])}</b></li>`).join('') + '</ol>',
+  render(q, a, c) {
+    a = a || [];
+    const act = ui[q.id] !== undefined ? ui[q.id] : a.findIndex(x => !x);
+    const rows = q.items.map((t, i) => {
+      const l = a[i], cls = c.rev ? (eq(q, l, q.answer[i]) ? 'ok' : 'bad') : (i === act ? 'act' : '');
+      return `<div class="mt-row"><span class="mt-n">${i + 1}</span><span class="mt-t">${esc(t)}</span><button type="button" class="blank ${l ? 'filled' : ''} ${cls}" data-b="${i}" ${c.locked ? 'disabled' : ''}>${l ? `${l}. ${esc(q.bank[l])}` : 'Chọn...'}</button></div>`;
+    }).join('');
+    const bank = Object.keys(q.bank).map(l => `<button type="button" class="bank-word" data-w="${l}" ${a.includes(l) || c.locked ? 'disabled' : ''}><b>${l}</b>${esc(q.bank[l])}</button>`).join('');
+    return `<div class="cz-hint">Bấm một dòng, rồi bấm lựa chọn trong khung. Bấm lại dòng đã chọn để xóa. Mỗi lựa chọn chỉ dùng một lần.</div><div class="mt-list">${rows}</div><div class="bank">${bank}</div>`;
+  }
+});
 
 TYPES.rewrite = {
   needsCheck: true,
