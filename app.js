@@ -1,412 +1,597 @@
-/* =========================================================================
-   LOGIC ỨNG DỤNG - Teaching English Language Skills
-   Dữ liệu đề: de-thi.js → window.EXAM_SETS
-   Thêm loại câu hỏi mới: thêm một mục vào TYPES (done, grade, show, render, bind).
-   ========================================================================= */
 (function () {
-'use strict';
+  'use strict';
 
-const L = 'ABCD', EXAMS = window.EXAM_SETS || [], TYPES = {};
-const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-/* So khớp linh hoạt: không phân biệt hoa thường, bỏ dấu câu, gộp khoảng trắng */
-/* Hai chữ cái cùng nhóm q.equiv (vd. hai từ giống nhau trong khung) được coi là như nhau */
-const eq = (q, a, b) => a === b || (q.equiv || []).some(g => g.includes(a) && g.includes(b));
-const nz = s => String(s || '').toLowerCase().replace(/[’‘]/g, "'").replace(/[.,;:!?"“”]/g, ' ').replace(/\s+/g, ' ').trim();
-const svg = (d, extra) => `<svg class="ic" width="16" height="16" viewBox="0 0 24 24" fill="${extra || 'none'}" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const IC = {
-  ok: svg('<path d="M5 12l5 5 9-10"/>'), no: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
-  star: on => svg('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>', on ? 'currentColor' : 'none')
-};
+  const DATA = window.IELTS_DATA || [];
+  const PREFIX = 'ielts:';
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const words = (s) => (norm(s) ? norm(s).split(' ').length : 0);
 
-let cur = 0, qs = [], ans = {}, checked = {}, marks = {}, ui = {};
-let mode = 'practice', filter = 'all', submitted = false, shuffled = false, sheet = false;
-let secs = 0, finalSecs = 0, timer = null;
-
-/* ---------------- CÁC LOẠI CÂU HỎI ---------------- */
-TYPES.mcq = {
-  done: (q, a) => !!a,
-  grade: (q, a) => a === q.answer ? 1 : 0,
-  show: q => `${q.answer}. ${esc(q.options[L.indexOf(q.answer)])}`,
-  render(q, a, c) {
-    return '<div class="mcq-options">' + q.options.map((t, i) => {
-      const l = L[i]; let cls = a === l ? 'selected' : '';
-      if (c.rev) { if (l === q.answer) cls += ' correct-ans'; else if (a === l) cls += ' wrong-ans'; }
-      if (c.locked || c.readonly) cls += ' locked';
-      return `<button type="button" class="mcq-option ${cls}" ${c.readonly ? 'tabindex="-1"' : `data-l="${l}"`}><span class="opt-letter">${l}</span><span>${esc(t)}</span></button>`;
-    }).join('') + '</div>';
-  },
-  bind(el, q, set) { el.querySelectorAll('[data-l]').forEach(o => o.onclick = () => set(o.dataset.l, { check: true })); }
-};
-
-TYPES.order = {
-  needsCheck: true,
-  done: (q, a) => (a || []).length === q.steps.length,
-  grade(q, a) {
-    a = a || []; const hit = q.answer.filter((s, i) => a[i] === s).length;
-    return q.exact ? (hit === q.answer.length ? 1 : 0) : hit / q.answer.length;
-  },
-  show: q => '<ol class="ans-list">' + q.answer.map(i => `<li>${esc(q.steps[i])}</li>`).join('') + '</ol>',
-  render(q, a, c) {
-    a = a || [];
-    const rows = q.steps.map((_, i) => {
-      const s = a[i], has = s !== undefined;
-      const cls = c.rev ? (s === q.answer[i] ? 'ok' : 'bad') : (has ? '' : 'empty');
-      return `<li class="${cls}"><span class="ord-n">${i + 1}</span>${has ? esc(q.steps[s]) : 'Chưa chọn'}</li>`;
-    }).join('');
-    const pool = q.steps.map((t, i) => `<button type="button" class="step-btn" data-s="${i}" ${a.includes(i) || c.locked ? 'disabled' : ''}>${esc(t)}</button>`).join('');
-    return `<ol class="ord-chosen">${rows}</ol><div class="ord-pool">${pool}</div>
-      <div class="ord-tools"><button type="button" class="btn btn-outline" data-act="undo" ${c.locked ? 'disabled' : ''}>Hoàn tác</button>
-      <button type="button" class="btn btn-outline" data-act="clear" ${c.locked ? 'disabled' : ''}>Xóa hết</button></div>`;
-  },
-  bind(el, q, set) {
-    const cur = () => ans[q.id] || [];
-    el.querySelectorAll('[data-s]').forEach(b => b.onclick = () => { const n = [...cur(), +b.dataset.s]; set(n, { check: n.length === q.steps.length }); });
-    el.querySelector('[data-act=undo]').onclick = () => set(cur().slice(0, -1), {});
-    el.querySelector('[data-act=clear]').onclick = () => set([], {});
-  }
-};
-
-TYPES.cloze = {
-  needsCheck: true,
-  done: (q, a) => (a || []).filter(Boolean).length === q.answer.length,
-  grade(q, a) { a = a || []; return q.answer.filter((x, i) => eq(q, a[i], x)).length / q.answer.length; },
-  show: q => q.answer.map((l, i) => `(${i + 1}) ${esc(q.bank[l])}`).join(' &nbsp; '),
-  render(q, a, c) {
-    a = a || [];
-    const act = ui[q.id] !== undefined ? ui[q.id] : a.findIndex(x => !x);
-    const text = esc(q.text).replace(/\{(\d+)\}/g, (m, n) => {
-      const i = n - 1, l = a[i];
-      const cls = c.rev ? (eq(q, l, q.answer[i]) ? 'ok' : 'bad') : (i === act ? 'act' : '');
-      return `<button type="button" class="blank ${l ? 'filled' : ''} ${cls}" data-b="${i}" ${c.locked ? 'disabled' : ''}>${l ? `(${n}) ${esc(q.bank[l])}` : `(${n})`}</button>`;
-    });
-    const bank = Object.keys(q.bank).map(l => `<button type="button" class="bank-word" data-w="${l}" ${a.includes(l) || c.locked ? 'disabled' : ''}><b>${l}</b>${esc(q.bank[l])}</button>`).join('');
-    return `<div class="cz-hint">Bấm một chỗ trống, rồi bấm từ trong khung. Bấm lại chỗ trống đã điền để xóa. Từ đã dùng sẽ bị làm mờ.</div>
-      <div class="cz-text">${text}</div><div class="bank">${bank}</div>`;
-  },
-  bind(el, q, set) {
-    const cur = () => (ans[q.id] || q.answer.map(() => '')).slice();
-    el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
-      const i = +b.dataset.b, a = cur(); if (a[i]) a[i] = ''; ui[q.id] = i; set(a, {});
-    });
-    el.querySelectorAll('[data-w]').forEach(b => b.onclick = () => {
-      const a = cur(); let t = ui[q.id]; if (t === undefined) t = a.findIndex(x => !x);
-      if (t < 0) return;
-      a[t] = b.dataset.w;
-      const nx = a.findIndex((x, i) => !x && i > t); ui[q.id] = nx >= 0 ? nx : a.findIndex(x => !x);
-      if (ui[q.id] < 0) delete ui[q.id];
-      set(a, { check: a.every(Boolean) });
-    });
-  }
-};
-
-
-/* Nối: mỗi dòng 1-n chọn một lựa chọn A-F trong khung (dùng lại cách chấm và thao tác của cloze) */
-TYPES.match = Object.assign({}, TYPES.cloze, {
-  show: q => '<ol class="ans-list">' + q.answer.map((l, i) => `<li>${esc(q.items[i])} → <b>${l}. ${esc(q.bank[l])}</b></li>`).join('') + '</ol>',
-  render(q, a, c) {
-    a = a || [];
-    const act = ui[q.id] !== undefined ? ui[q.id] : a.findIndex(x => !x);
-    const rows = q.items.map((t, i) => {
-      const l = a[i], cls = c.rev ? (eq(q, l, q.answer[i]) ? 'ok' : 'bad') : (i === act ? 'act' : '');
-      return `<div class="mt-row"><span class="mt-n">${i + 1}</span><span class="mt-t">${esc(t)}</span><button type="button" class="blank ${l ? 'filled' : ''} ${cls}" data-b="${i}" ${c.locked ? 'disabled' : ''}>${l ? `${l}. ${esc(q.bank[l])}` : 'Chọn...'}</button></div>`;
-    }).join('');
-    const bank = Object.keys(q.bank).map(l => `<button type="button" class="bank-word" data-w="${l}" ${a.includes(l) || c.locked ? 'disabled' : ''}><b>${l}</b>${esc(q.bank[l])}</button>`).join('');
-    return `<div class="cz-hint">Bấm một dòng, rồi bấm lựa chọn trong khung. Bấm lại dòng đã chọn để xóa. Mỗi lựa chọn chỉ dùng một lần.</div><div class="mt-list">${rows}</div><div class="bank">${bank}</div>`;
-  }
-});
-
-TYPES.rewrite = {
-  needsCheck: true,
-  done: (q, a) => !!(a && a.trim()),
-  grade(q, a) {
-    const u = nz(a); if (!u) return 0;
-    return (q.accepted.some(x => nz(x) === u) || (q.rule && q.rule(u))) ? 1 : 0;
-  },
-  show: q => '<ul class="ans-list">' + q.accepted.slice(0, 4).map(x => `<li>${esc(x)}</li>`).join('') + '</ul>',
-  render(q, a, c) {
-    const chips = q.chips ? `<div class="quick-chips"><span class="quick-chip-label">Chọn nhanh:</span>${q.chips.map(t => `<button type="button" class="chip-btn" data-chip="${esc(t)}" ${c.locked ? 'disabled' : ''}>${esc(t)}</button>`).join('')}</div>` : '';
-    return `<input type="text" class="text-answer-input" value="${esc(a || '')}" placeholder="Nhập câu trả lời của bạn..." autocomplete="off" autocapitalize="off" ${c.locked ? 'disabled' : ''}>${chips}`;
-  },
-  bind(el, q, set) {
-    const inp = el.querySelector('input');
-    inp.oninput = () => set(inp.value, { light: true });
-    inp.onkeydown = e => { if (e.key === 'Enter') set(inp.value, { check: true }); };
-    el.querySelectorAll('[data-chip]').forEach(b => b.onclick = () => {
-      inp.value = (inp.value.trim() + ' ' + b.dataset.chip).trim() + ' '; set(inp.value, { light: true }); inp.focus();
-    });
-  }
-};
-
-TYPES.open = {
-  needsCheck: true, checkLabel: 'Xem đáp án mẫu', selfCheck: true,
-  done: (q, a) => !!(a && ((a.note || '').trim() || (a.ticks || []).length)),
-  grade(q, a) {
-    if (!q.points || q.scored === false) return null;
-    const t = (a && a.ticks) || [], tot = q.points.reduce((s, p) => s + (p.w || 1), 0);
-    return q.points.reduce((s, p, i) => s + (t.includes(i) ? (p.w || 1) : 0), 0) / tot;
-  },
-  show: q => esc(q.sample),
-  render(q, a, c) {
-    a = a || {};
-    const key = c.rev ? `<div class="open-key"><p><strong>Đáp án mẫu:</strong> ${esc(q.sample)}</p>
-      <p style="margin-top:8px"><strong>Tự đánh dấu các ý bạn đã nêu:</strong></p>
-      ${(q.points || []).map((p, i) => `<label><input type="checkbox" data-t="${i}" ${(a.ticks || []).includes(i) ? 'checked' : ''}><span>${esc(p.t)}</span></label>`).join('')}</div>` : '';
-    return `<textarea class="note-area" placeholder="Viết câu trả lời của bạn (không tự chấm)..." ${c.locked ? 'disabled' : ''}>${esc(a.note || '')}</textarea>${key}`;
-  },
-  bind(el, q, set) {
-    const get = () => Object.assign({ note: '', ticks: [] }, ans[q.id]);
-    const ta = el.querySelector('textarea');
-    ta.oninput = () => { const v = get(); v.note = ta.value; set(v, { light: true }); };
-    el.querySelectorAll('[data-t]').forEach(b => b.onchange = () => {
-      const v = get(), i = +b.dataset.t;
-      v.ticks = b.checked ? [...new Set([...v.ticks, i])] : v.ticks.filter(x => x !== i);
-      set(v, { check: true, force: true });
-    });
-  }
-};
-
-/* ---------------- TIỆN ÍCH ---------------- */
-const T = q => TYPES[q.type];
-const score = q => T(q).grade(q, ans[q.id]);
-const revealed = q => submitted || (mode === 'practice' && !!checked[q.id]);
-const fmt = n => String(Math.floor(n / 60)).padStart(2, '0') + ':' + String(n % 60).padStart(2, '0');
-
-function toast(msg) {
-  const el = $('toastMsg'); el.textContent = msg; el.classList.add('show');
-  clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.remove('show'), 3000);
-}
-
-/* ---------------- ĐỒNG HỒ ---------------- */
-function showTimer() {
-  const ex = EXAMS[cur], lim = (mode === 'exam' && ex && ex.timeLimit) ? ` / ${ex.timeLimit}:00` : '';
-  $('timerDisplay').textContent = fmt(secs) + lim;
-}
-function startTimer() {
-  if (timer) return;
-  timer = setInterval(() => {
-    secs++; showTimer();
-    const ex = EXAMS[cur];
-    if (mode === 'exam' && !submitted && ex.timeLimit && secs >= ex.timeLimit * 60) { toast('Hết giờ! Bài được nộp tự động.'); submitAll(); }
-  }, 1000);
-}
-function stopTimer() { clearInterval(timer); timer = null; }
-function resetTimer() { stopTimer(); secs = 0; showTimer(); startTimer(); }
-
-/* ---------------- KHỞI TẠO ---------------- */
-function initExam(i) {
-  cur = i; qs = EXAMS[i].questions.map(q => ({ ...q }));
-  ans = {}; checked = {}; marks = {}; ui = {};
-  submitted = false; shuffled = false; filter = 'all';
-  $('resultBanner').classList.remove('visible');
-  $('sheetBtn').hidden = !qs.some(q => q.type === 'mcq');
-  if ($('sheetBtn').hidden) sheet = false;
-  syncTabs(); resetTimer(); renderAll();
-}
-function syncTabs() { document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('active', t.dataset.filter === filter)); }
-
-/* ---------------- RENDER ---------------- */
-function renderAll() { showTimer(); renderQuestions(); renderNav(); updateStats(); }
-
-function cardHtml(q, exam) {
-  const t = T(q), a = ans[q.id], rev = revealed(q);
-  const s = rev ? score(q) : null, j = rev && !t.selfCheck && s !== null;
-  const ctx = { rev, locked: submitted, readonly: sheet && q.type === 'mcq' };
-  let fb = '';
-  if (rev) {
-    const ex = q.explain ? `<div class="explain">${esc(q.explain)}</div>` : '';
-    const fl = q.flag ? `<div class="explain flag"><strong>Cần kiểm tra:</strong> ${esc(q.flag)}</div>` : '';
-    if (j) {
-      const full = s === 1;
-      const head = full ? `${IC.ok}<strong>Chính xác!</strong>` : `${IC.no}<strong>${s > 0 ? `Đúng một phần (${Math.round(s * 100)}%).` : 'Chưa chính xác.'}</strong>`;
-      fb = `<div class="feedback-box ${full ? 'correct' : 'wrong'}"><div class="fb-head">${head}</div><div>${full ? 'Đáp án' : 'Đáp án đúng'}: ${t.show(q)}</div>${ex}${fl}</div>`;
-    } else if (ex || fl) fb = `<div class="feedback-box neutral">${ex}${fl}</div>`;
-  }
-  const chk = t.needsCheck && mode === 'practice' && !submitted && !checked[q.id]
-    ? `<div class="card-actions"><button type="button" class="btn btn-primary chk">${t.checkLabel || 'Kiểm tra'}</button></div>` : '';
-  const part = exam.parts && exam.parts[q.part];
-  return `<article class="q-card ${j ? (s === 1 ? 'is-correct' : 'is-wrong') : ''}" id="question-card-${q.id}">
-    <div class="q-header"><div class="q-badge-group"><span class="q-number">Câu ${esc(q.label || q.id)}</span>${part ? `<span class="q-type-tag">${esc(part.short || 'Part ' + q.part)}</span>` : ''}</div>
-      <button type="button" class="bookmark-btn ${marks[q.id] ? 'on' : ''}">${IC.star(marks[q.id])}${marks[q.id] ? 'Đã đánh dấu' : 'Đánh dấu'}</button></div>
-    ${q.context ? `<div class="q-context">${q.context}</div>` : ''}
-    <div class="q-prompt">${q.prompt}</div>${t.render(q, a, ctx)}${chk}${fb}</article>`;
-}
-
-function sheetHtml() {
-  const rows = qs.filter(q => q.type === 'mcq').map(q => {
-    const a = ans[q.id], r = revealed(q);
-    return `<div class="sh-row"><span class="sh-n">${esc(q.nav || q.id)}</span>` + L.split('').map(l => {
-      let c = a === l ? 'sel' : ''; if (r) { if (l === q.answer) c += ' ok'; else if (a === l) c += ' bad'; }
-      return `<button type="button" class="sh-btn ${c}" data-q="${q.id}" data-l="${l}" aria-label="Câu ${esc(q.nav)} đáp án ${l}" ${submitted ? 'disabled' : ''}>${l}</button>`;
-    }).join('') + '</div>';
-  }).join('');
-  return `<article class="q-card" id="answer-sheet"><div class="q-header"><span class="q-number">Bảng đáp án trắc nghiệm</span></div><div class="sh-grid">${rows}</div></article>`;
-}
-
-function renderQuestions() {
-  const box = $('questionsContainer'), exam = EXAMS[cur];
-  let html = '', lastPart = null, shown = 0, sheetDone = false;
-  qs.forEach(q => {
-    const t = T(q), rev = revealed(q), s = rev ? score(q) : null, j = rev && !t.selfCheck && s !== null;
-    if (filter === 'unanswered' && t.done(q, ans[q.id])) return;
-    if (filter === 'wrong' && !(j && s < 1)) return;
-    if (filter === 'bookmarked' && !marks[q.id]) return;
-    shown++;
-    if (filter === 'all' && !shuffled && q.part !== lastPart && exam.parts && exam.parts[q.part]) {
-      lastPart = q.part;
-      html += `<div class="part-banner"><div class="part-title">${esc(exam.parts[q.part].title)}</div><div class="part-desc">${esc(exam.parts[q.part].desc || '')}</div></div>`;
+  const store = {
+    get(key) {
+      try { return JSON.parse(localStorage.getItem(PREFIX + key)); } catch (e) { return null; }
+    },
+    set(key, value) {
+      try { localStorage.setItem(PREFIX + key, JSON.stringify(value)); } catch (e) { /* bộ nhớ bị chặn hoặc đầy */ }
     }
-    if (sheet && q.type === 'mcq' && !sheetDone) { html += sheetHtml(); sheetDone = true; }
-    html += cardHtml(q, exam);
-  });
-  box.innerHTML = shown ? html : '<div class="q-card empty-state"><p><strong>Không có câu hỏi nào trong bộ lọc này.</strong></p><p>Chuyển sang tab "Tất cả" để tiếp tục.</p></div>';
-
-  qs.forEach(q => {
-    const el = $('question-card-' + q.id); if (!el) return;
-    const set = (v, o) => commit(q, v, o || {});
-    if (T(q).bind) T(q).bind(el, q, set);
-    el.querySelector('.bookmark-btn').onclick = () => { marks[q.id] = !marks[q.id]; renderAll(); };
-    const c = el.querySelector('.chk'); if (c) c.onclick = () => set(ans[q.id], { check: true });
-  });
-  box.querySelectorAll('.sh-btn').forEach(b => b.onclick = () => commit(qs.find(q => q.id == b.dataset.q), b.dataset.l, { check: true }));
-}
-
-function renderNav() {
-  const g = $('questionNavGrid'); g.innerHTML = '';
-  qs.forEach(q => {
-    const b = document.createElement('button'); b.type = 'button'; b.className = 'q-nav-btn'; b.textContent = q.nav || q.id;
-    const rev = revealed(q), s = rev ? score(q) : null;
-    if (rev && !T(q).selfCheck && s !== null) b.classList.add(s === 1 ? 'nav-correct' : 'nav-wrong');
-    else if (T(q).done(q, ans[q.id])) b.classList.add('answered');
-    if (marks[q.id]) b.classList.add('nav-bookmarked');
-    b.onclick = () => {
-      closeSheet();
-      if (!$('question-card-' + q.id)) { filter = 'all'; syncTabs(); renderQuestions(); }
-      setTimeout(() => { const el = $('question-card-' + q.id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 30);
-    };
-    g.appendChild(b);
-  });
-}
-
-function updateStats() {
-  const total = qs.length; let n = 0, ok = 0;
-  qs.forEach(q => { if (T(q).done(q, ans[q.id])) n++; if (revealed(q) && score(q) === 1) ok++; });
-  $('answeredCount').textContent = `${n}/${total}`;
-  $('correctCount').textContent = ok;
-  $('progressBar').style.width = (total ? Math.round(n / total * 100) : 0) + '%';
-  const all = document.querySelector('.filter-tab[data-filter="all"]'); if (all) all.textContent = `Tất cả (${total})`;
-}
-
-/* ---------------- GHI ĐÁP ÁN ---------------- */
-function commit(q, v, o) {
-  if (submitted && !o.force) return;
-  const was = !!checked[q.id];
-  ans[q.id] = v;
-  if (mode === 'practice') checked[q.id] = !!o.check;
-  if (o.light && !was) { renderNav(); updateStats(); return; }
-  renderAll();
-  if (o.light) {                       /* sửa đáp án đã chấm: dựng lại rồi trả con trỏ về ô nhập */
-    const f = document.querySelector(`#question-card-${q.id} input[type=text],#question-card-${q.id} textarea`);
-    if (f) { f.focus(); f.setSelectionRange(f.value.length, f.value.length); }
-  }
-  if (submitted) renderResult();
-}
-
-/* ---------------- NỘP BÀI ---------------- */
-function computeResult() {
-  const ex = EXAMS[cur], pp = ex.partPoints || null, cnt = {};
-  let nScored = 0;
-  qs.forEach(q => { if (score(q) !== null) { cnt[q.part] = (cnt[q.part] || 0) + 1; nScored++; } });
-  const st = {}; let right = 0, earned = 0, max = 0;
-  qs.forEach(q => {
-    const s = score(q); if (s === null) return;
-    const w = pp ? (pp[q.part] || 0) / cnt[q.part] : 10 / nScored;
-    const p = st[q.part] = st[q.part] || { total: 0, right: 0, pts: 0, max: 0 };
-    p.total++; p.max += w; p.pts += w * s;
-    if (s === 1) { p.right++; right++; }
-    earned += w * s; max += w;
-  });
-  return { st, right, earned, max, nScored, pp };
-}
-
-function renderResult() {
-  const ex = EXAMS[cur], r = computeResult(), pct = r.max ? Math.round(r.earned / r.max * 100) : 0;
-  const parts = !ex.parts ? '' : Object.keys(r.st).sort().map(p => {
-    const s = r.st[p], val = r.pp ? `${s.pts.toFixed(2)}/${s.max.toFixed(2)}` : `${s.right}/${s.total}`;
-    return `<div class="result-stat-box"><div class="result-stat-val">${val}</div><div class="result-stat-lbl">${esc((ex.parts[p] && ex.parts[p].short) || 'Part ' + p)}${r.pp ? ' (điểm)' : ''}</div></div>`;
-  }).join('');
-  $('resultGrid').innerHTML = `
-    <div class="result-stat-box main"><div class="result-stat-val">${r.earned.toFixed(2)} / ${r.max.toFixed(2)}</div><div class="result-stat-lbl">Tổng điểm (${pct}%)</div></div>
-    <div class="result-stat-box"><div class="result-stat-val">${r.right}/${r.nScored}</div><div class="result-stat-lbl">Số câu đúng hoàn toàn</div></div>
-    <div class="result-stat-box"><div class="result-stat-val">${fmt(finalSecs)}</div><div class="result-stat-lbl">Thời gian làm bài</div></div>${parts}`;
-  return r;
-}
-
-function submitAll() {
-  if (submitted) return;
-  closeSheet(); submitted = true; finalSecs = secs; stopTimer();
-  qs.forEach(q => { checked[q.id] = true; });
-  const r = renderResult();
-  const b = $('resultBanner'); b.classList.add('visible'); b.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-  renderAll();
-  toast(`Đã chấm xong! Bạn đạt ${r.earned.toFixed(2)}/${r.max.toFixed(2)} điểm.`);
-}
-
-function retryWrong() {
-  const wrong = qs.filter(q => { const s = score(q); return s !== null && s < 1; });
-  if (!wrong.length) { toast('Tuyệt vời! Bạn không có câu nào làm sai.'); return; }
-  wrong.forEach(q => { delete ans[q.id]; delete checked[q.id]; delete ui[q.id]; });
-  submitted = false; $('resultBanner').classList.remove('visible');
-  filter = 'unanswered'; syncTabs(); startTimer(); renderAll();
-  toast(`Đã xóa đáp án của ${wrong.length} câu sai để bạn làm lại.`);
-}
-
-/* ---------------- SỰ KIỆN CHUNG ---------------- */
-function closeSheet() { $('navSheet').classList.remove('open'); $('sheetBackdrop').classList.remove('open'); }
-
-function setMode(m) {
-  mode = m;
-  $('modePracticeBtn').classList.toggle('active', m === 'practice');
-  $('modeExamBtn').classList.toggle('active', m === 'exam');
-  if (m === 'exam' || submitted) {            /* vào thi thử: bắt đầu lại bài và đồng hồ */
-    const keep = marks; initExam(cur); marks = keep; renderAll();
-  } else renderAll();
-  toast(m === 'exam' ? 'Thi thử: ẩn đáp án cho đến khi nộp bài.' : 'Luyện tập: chấm ngay từng câu.');
-}
-
-function validate() {
-  const errs = (window.__loadErrors = window.__loadErrors || []);
-  if (!EXAMS.length) errs.push('de-thi.js: chưa có đề nào (file thiếu hoặc lỗi cú pháp)');
-  EXAMS.forEach(e => {
-    const seen = {};
-    e.questions.forEach(q => {
-      if (!TYPES[q.type]) errs.push(`de-thi.js: ${e.title}, câu ${q.label || q.id} dùng loại "${q.type}" mà app.js chưa hỗ trợ (sai phiên bản file?)`);
-      if (seen[q.id]) errs.push(`de-thi.js: ${e.title} bị trùng id ${q.id}`);
-      seen[q.id] = 1;
-    });
-  });
-}
-
-window.addEventListener('DOMContentLoaded', () => {
-  validate(); window.__appReady = true;
-  const sel = $('examSelector');
-  EXAMS.forEach((e, i) => { const o = document.createElement('option'); o.value = i; o.textContent = `${e.title} (${e.questions.length} câu)`; sel.appendChild(o); });
-  sel.onchange = () => initExam(+sel.value);
-  $('modePracticeBtn').onclick = () => setMode('practice');
-  $('modeExamBtn').onclick = () => setMode('exam');
-  document.querySelectorAll('.filter-tab').forEach(t => t.onclick = () => { filter = t.dataset.filter; syncTabs(); renderQuestions(); });
-  $('sheetBtn').onclick = () => { sheet = !sheet; $('sheetBtn').setAttribute('aria-pressed', sheet); renderQuestions(); };
-  $('shuffleBtn').onclick = () => {
-    for (let i = qs.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [qs[i], qs[j]] = [qs[j], qs[i]]; }
-    shuffled = true; renderAll(); toast('Đã xáo trộn thứ tự các câu hỏi.');
   };
-  $('resetBtn').onclick = () => { initExam(cur); toast('Đã làm mới toàn bộ bài làm.'); };
-  $('submitAllBtn').onclick = submitAll;
-  $('retryWrongBtn').onclick = retryWrong;
-  $('openNavBtn').onclick = () => { $('navSheet').classList.add('open'); $('sheetBackdrop').classList.add('open'); };
-  $('closeNavBtn').onclick = closeSheet; $('sheetBackdrop').onclick = closeSheet;
-  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
-  window.__showLoadWarn();
-  if (EXAMS.length) initExam(0);
-});
+
+  const el = {};
+  ['unit-select', 'activity-select', 'passage-pane', 'passage-title', 'passage-content', 'questions-pane',
+    'questions-container', 'question-palette', 'theory-modal', 'theory-modal-title', 'theory-content',
+    'btn-theory', 'btn-close-theory', 'btn-close-theory-footer', 'stat-done', 'stat-correct', 'timer-display',
+    'btn-pause-timer', 'btn-font-dec', 'btn-font-inc', 'mode-practice', 'mode-exam', 'btn-submit',
+    'btn-clear-hl', 'btn-reset', 'resizer', 'workspace'
+  ].forEach((id) => { el[id] = document.getElementById(id); });
+
+  let unit, activity, state;
+  let questions = new Map(); // số câu -> { ...câu hỏi, group, kind }
+  let lastTick = Date.now();
+  let pendingRange = null;
+
+  /* ---------- Style bổ sung (không sửa style.css) ---------- */
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .passage-content .ev.ev-seen:not(.active-evidence){background:#FEF9C3}
+    mark.user-highlight{color:inherit}
+    .word-warn{color:var(--danger);font-size:12.5px;white-space:nowrap}
+    .rich-template{line-height:2.4;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:8px 16px}
+    .rich-template .q-input,.rich-template .q-select{width:170px;height:32px;margin:0 4px}
+    .score-box{padding:12px 16px;border-radius:var(--radius);font-weight:600}
+    .hl-pop{position:fixed;z-index:50}
+    [hidden]{display:none!important}
+  </style>`);
+
+  const hlButton = document.createElement('button');
+  hlButton.type = 'button';
+  hlButton.className = 'btn-primary hl-pop';
+  hlButton.textContent = 'Highlight';
+  hlButton.hidden = true;
+  document.body.appendChild(hlButton);
+
+  /* ---------- Trạng thái ---------- */
+  const duration = () => (Number(activity.suggestedTime) || 20) * 60;
+  const freshState = (mode) => ({ mode, answers: {}, graded: {}, flagged: {}, seen: {}, highlights: [], submitted: false, remaining: duration() });
+  const save = () => { if (activity) store.set(activity.id, state); };
+  const isAnswered = (n) => norm(state.answers[n]) !== '';
+  const isCorrect = (n) => questions.get(n).answer.some((a) => norm(a) === norm(state.answers[n]));
+  const isRevealed = (n) => state.submitted || (state.mode === 'practice' && !!state.graded[n]);
+
+  /* ---------- Điều hướng ---------- */
+  const CATEGORIES = [
+    ['Nền tảng', ['foundation']],
+    ['11 Dạng bài', ['question-types', 'question-type', 'types', 'type', 'skills', 'skill']],
+    ['Phòng thi thử', ['mock', 'mock-test', 'exam', 'test']]
+  ];
+
+  function fillUnitSelect() {
+    const groups = new Map(CATEGORIES.map(([label]) => [label, []]));
+    DATA.forEach((u) => {
+      const found = CATEGORIES.find(([, keys]) => keys.includes(u.category));
+      const label = found ? found[0] : (u.category || 'Khác');
+      if (!groups.has(label)) groups.set(label, []);
+      groups.get(label).push(u);
+    });
+    el['unit-select'].innerHTML = Array.from(groups).filter(([, list]) => list.length).map(([label, list]) =>
+      `<optgroup label="${esc(label)}">${list.map((u) => `<option value="${esc(u.id)}">${esc(u.title)}</option>`).join('')}</optgroup>`
+    ).join('');
+  }
+
+  function loadUnit(unitId, activityId) {
+    save();
+    unit = DATA.find((u) => u.id === unitId) || DATA[0];
+    el['unit-select'].value = unit.id;
+    el['activity-select'].innerHTML = (unit.activities || []).map((a) => `<option value="${esc(a.id)}">${esc(a.title)}</option>`).join('');
+    loadActivity(activityId);
+  }
+
+  function loadActivity(activityId) {
+    save();
+    const list = unit.activities || [];
+    activity = list.find((a) => a.id === activityId) || list[0];
+    questions = new Map();
+    renderTheory();
+    if (!activity) {
+      state = null;
+      el['passage-title'].textContent = unit.title;
+      el['passage-content'].innerHTML = '<p>Unit này chưa có bài đọc.</p>';
+      el['questions-container'].innerHTML = el['question-palette'].innerHTML = '';
+      return;
+    }
+    el['activity-select'].value = activity.id;
+    (activity.questionGroups || []).forEach((g) => g.questions.forEach((q) => questions.set(Number(q.num), { ...q, group: g, kind: g.type })));
+
+    const saved = store.get(activity.id);
+    state = { ...freshState(store.get('mode') || 'practice'), ...(saved || {}) };
+    store.set('last', { unit: unit.id, activity: activity.id });
+    render();
+  }
+
+  /* ---------- Render ---------- */
+  function renderTheory() {
+    el['theory-modal-title'].textContent = unit.title;
+    el['theory-content'].innerHTML = (activity && activity.theoryHtml) || unit.theoryHtml || '<p>Chưa có lý thuyết cho bài này.</p>';
+  }
+
+  function controlHtml(q) {
+    const n = Number(q.num);
+    const g = q.group;
+    const label = `aria-label="Đáp án câu ${n}"`;
+    let options = null;
+    if (q.kind === 'matching') {
+      options = (g.options || []).map((o) => ({ value: o.split('.')[0].trim(), label: o }));
+    } else if (q.kind === 'rich_fill' && g.wordBank) {
+      options = g.wordBank.map((w) => ({ value: w, label: w }));
+    }
+    if (options) {
+      return `<select class="q-select" data-n="${n}" ${label}><option value="">-- ${n} --</option>${options.map((o) => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join('')}</select>`;
+    }
+    return `<input type="text" class="q-input" data-n="${n}" ${label} placeholder="(${n}) Nhập đáp án..." autocomplete="off" spellcheck="false">`;
+  }
+
+  function choiceHtml(q) {
+    let list;
+    if (q.kind === 'mcq') list = (q.options || q.group.options).map((o) => [o.split('.')[0].trim(), o]);
+    else list = (q.kind === 'ynng' ? ['YES', 'NO', 'NOT GIVEN'] : ['TRUE', 'FALSE', 'NOT GIVEN']).map((v) => [v, v]);
+    return `<div class="q-options ${q.kind === 'mcq' ? '' : 'q-options-inline'}">${list.map(([value, text]) =>
+      `<label class="q-option"><input type="radio" name="q${q.num}" data-n="${q.num}" value="${esc(value)}"><span>${esc(text)}</span></label>`).join('')}</div>`;
+  }
+
+  function cardHtml(q) {
+    const n = Number(q.num);
+    const rich = q.kind === 'rich_fill';
+    const choice = ['mcq', 'tfng', 'ynng'].includes(q.kind);
+    const typed = q.kind === 'fill' || (rich && !q.group.wordBank);
+    let body = '';
+    if (choice) body = choiceHtml(q);
+    else if (!rich) body = `<div class="q-input-row">${controlHtml(q)}</div>`;
+    if (typed) {
+      body += `<div class="q-input-row" style="margin-top:8px"><button type="button" class="btn-ghost" data-action="check" data-n="${n}">Kiểm tra</button>
+        <span class="stat-label" data-count="${n}"></span></div>`;
+    }
+    return `<div class="q-card" data-qid="${n}">
+      <div class="q-card-header">
+        <div class="q-title-wrap"><span class="q-num">${n}</span><span class="q-statement">${esc(q.prompt)}</span></div>
+        <div class="q-actions">
+          <button type="button" class="btn-hint" data-action="hint" data-n="${n}">💡 Gợi ý</button>
+          <button type="button" class="btn-flag" data-action="flag" data-n="${n}">☆ Đánh dấu</button>
+        </div>
+      </div>
+      <div class="q-hint-box" hidden><strong>Gợi ý:</strong> ${esc(q.hint || 'Chưa có gợi ý.')}</div>
+      ${body}
+      <div class="q-feedback" hidden></div>
+    </div>`;
+  }
+
+  function groupHtml(g) {
+    let extra = '';
+    if (g.type === 'rich_fill') {
+      if (g.wordBank) {
+        extra += `<div class="word-bank"><div class="word-bank-title">Word Bank</div><div class="word-bank-list">${g.wordBank.map((w) => `<span class="wb-chip">${esc(w)}</span>`).join('')}</div></div>`;
+      }
+      extra += `<div class="rich-template">${g.templateHtml.replace(/\{\{\s*q(\d+)\s*\}\}/g, (match, num) => {
+        const q = questions.get(Number(num));
+        return q && q.group === g ? `<strong>(${num})</strong>${controlHtml(q)}` : match;
+      })}</div>`;
+    } else if (g.type === 'matching') {
+      extra += `<div class="word-bank"><div class="word-bank-list">${(g.options || []).map((o) => `<span class="wb-chip">${esc(o)}</span>`).join('')}</div></div>`;
+    }
+    return `<div class="q-group"><div class="q-group-banner"><h3 class="q-group-title">${esc(g.title)}</h3><p class="q-group-desc">${esc(g.instruction)}</p></div>
+      ${extra}${g.questions.map((q) => cardHtml(questions.get(Number(q.num)))).join('')}</div>`;
+  }
+
+  function render() {
+    el['passage-title'].textContent = activity.passageTitle || activity.title;
+    const meta = $('.passage-meta');
+    if (meta) meta.textContent = `${unit.title} • ${activity.title}`;
+    el['passage-content'].innerHTML = activity.passageHtml || '';
+    applyHighlights();
+    Object.keys(state.seen).forEach((n) => evidence(n).forEach((s) => s.classList.add('ev-seen')));
+
+    el['questions-container'].innerHTML = '<div class="score-box" hidden></div>' + (activity.questionGroups || []).map(groupHtml).join('');
+    el['question-palette'].innerHTML = Array.from(questions.keys()).map((n) => `<button type="button" class="palette-item" data-qid="${n}">${n}</button>`).join('');
+
+    $$('[data-n]', el['questions-container']).forEach((input) => {
+      const value = state.answers[input.dataset.n];
+      if (value === undefined) return;
+      if (input.type === 'radio') input.checked = input.value === value;
+      else if (input.matches('input, select')) input.value = value;
+    });
+
+    setFilter('all');
+    refresh();
+    el['passage-pane'].scrollTop = el['questions-pane'].scrollTop = 0;
+    lastTick = Date.now();
+    renderTimer();
+  }
+
+  /* ---------- Cập nhật giao diện ---------- */
+  function paint(n) {
+    const q = questions.get(n);
+    const card = $(`.q-card[data-qid="${n}"]`);
+    const revealed = isRevealed(n);
+    const ok = revealed && isCorrect(n);
+    card.classList.toggle('is-correct', ok);
+    card.classList.toggle('is-wrong', revealed && !ok);
+
+    $$(`input[data-n="${n}"], select[data-n="${n}"]`).forEach((c) => {
+      c.disabled = revealed;
+      if (c.type === 'radio') c.closest('.q-option').classList.toggle('selected', c.checked);
+    });
+    const check = $(`[data-action="check"][data-n="${n}"]`);
+    if (check) check.hidden = revealed || state.mode === 'exam';
+
+    const counter = $(`[data-count="${n}"]`);
+    if (counter) {
+      const count = words(state.answers[n]);
+      const max = q.group.maxWords;
+      const over = max && count > max;
+      counter.className = over ? 'word-warn' : 'stat-label';
+      counter.textContent = `${count}${max ? '/' + max : ''} từ${over ? ' • Vượt giới hạn!' : ''}`;
+    }
+
+    const box = $('.q-feedback', card);
+    box.hidden = !revealed;
+    box.className = `q-feedback ${ok ? 'feedback-correct' : 'feedback-wrong'}`;
+    box.innerHTML = revealed ? `<div class="feedback-top">
+        <span class="feedback-badge">${ok ? '✓ Chính xác' : isAnswered(n) ? '✕ Chưa chính xác' : '✕ Chưa trả lời'} • Đáp án: ${esc(q.answer.join(' / ').toUpperCase())}</span>
+        <button type="button" class="btn-locate-ev" data-action="locate" data-n="${n}">🔍 Xem dẫn chứng</button>
+      </div><p class="feedback-explain">${esc(q.explanation)}</p>` : '';
+
+    const flagged = !!state.flagged[n];
+    const flag = $('.btn-flag', card);
+    flag.classList.toggle('flagged', flagged);
+    flag.textContent = flagged ? '★ Đã đánh dấu' : '☆ Đánh dấu';
+
+    const item = $(`.palette-item[data-qid="${n}"]`);
+    item.classList.toggle('answered', !revealed && isAnswered(n));
+    item.classList.toggle('correct', ok);
+    item.classList.toggle('wrong', revealed && !ok);
+    item.classList.toggle('flagged', flagged);
+  }
+
+  function refreshStats() {
+    const nums = Array.from(questions.keys());
+    const correct = nums.filter((n) => isRevealed(n) && isCorrect(n)).length;
+    el['stat-done'].textContent = `${nums.filter(isAnswered).length}/${nums.length}`;
+    el['stat-correct'].textContent = state.mode === 'exam' && !state.submitted ? '—' : correct;
+    el['btn-submit'].disabled = state.submitted;
+    el['btn-submit'].textContent = state.submitted ? 'Đã nộp' : 'Nộp bài';
+    ['practice', 'exam'].forEach((mode) => {
+      el['mode-' + mode].classList.toggle('active', state.mode === mode);
+      el['mode-' + mode].setAttribute('aria-pressed', state.mode === mode);
+    });
+
+    const box = $('.score-box', el['questions-container']);
+    box.hidden = !state.submitted || !nums.length;
+    if (!box.hidden) {
+      const percent = Math.round((correct / nums.length) * 100);
+      const passed = correct / nums.length >= 0.7;
+      box.className = `score-box ${passed ? 'feedback-correct' : 'feedback-wrong'}`;
+      box.textContent = `Kết quả: ${correct}/${nums.length} câu đúng (${percent}%). ${passed ? 'Đạt mục tiêu 70%.' : 'Chưa đạt mục tiêu 70%.'}`;
+    }
+  }
+
+  function refresh() {
+    questions.forEach((q, n) => paint(n));
+    refreshStats();
+  }
+
+  /* ---------- Trả lời và chấm ---------- */
+  function setAnswer(n, value) {
+    if (isRevealed(n)) return;
+    state.answers[n] = value;
+    paint(n);
+    refreshStats();
+    save();
+  }
+
+  function grade(n) {
+    if (state.mode !== 'practice' || isRevealed(n) || !isAnswered(n)) return;
+    state.graded[n] = true;
+    paint(n);
+    refreshStats();
+    showEvidence(n);
+  }
+
+  function submit(auto) {
+    if (!state || state.submitted) return;
+    const blank = Array.from(questions.keys()).filter((n) => !isAnswered(n)).length;
+    if (!auto && !window.confirm(blank ? `Còn ${blank} câu chưa làm. Bạn vẫn muốn nộp bài?` : 'Nộp bài và xem kết quả?')) return;
+    state.submitted = true;
+    refresh();
+    renderTimer();
+    save();
+    el['questions-pane'].scrollTop = 0;
+    $('.score-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  function setMode(mode) {
+    if (!state || state.mode === mode) return;
+    const started = state.submitted || Object.keys(state.answers).length;
+    if (started && !window.confirm('Đổi chế độ sẽ làm lại bài này từ đầu. Tiếp tục?')) return;
+    store.set('mode', mode);
+    if (started) reset(mode);
+    else {
+      state.mode = mode;
+      refresh();
+      save();
+    }
+  }
+
+  function reset(mode) {
+    const highlights = state.highlights;
+    state = { ...freshState(mode), highlights };
+    save();
+    render();
+  }
+
+  /* ---------- Dẫn chứng ---------- */
+  const evidence = (n) => $$(`.ev[data-q="${n}"]`, el['passage-content']);
+
+  function showEvidence(n) {
+    $$('.ev.active-evidence', el['passage-content']).forEach((s) => s.classList.remove('active-evidence'));
+    const spans = evidence(n);
+    if (!spans.length) return;
+    void el['passage-content'].offsetWidth; // chạy lại hiệu ứng nhấp nháy
+    spans.forEach((s) => s.classList.add('active-evidence', 'ev-seen'));
+    state.seen[n] = true;
+    spans[0].scrollIntoView({ behavior: 'smooth', block: 'center' });
+    save();
+  }
+
+  /* ---------- Highlight thủ công (lưu theo vị trí ký tự) ---------- */
+  function textNodes() {
+    const walker = document.createTreeWalker(el['passage-content'], NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    let start = 0;
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      nodes.push({ node, start });
+      start += node.length;
+    }
+    return nodes;
+  }
+
+  // Bọc từng đoạn text riêng lẻ nên không bao giờ cắt đôi thẻ .ev
+  function wrap(start, end) {
+    textNodes().forEach(({ node, start: base }) => {
+      const from = Math.max(start - base, 0);
+      const to = Math.min(end - base, node.length);
+      if (from >= to || node.parentElement.closest('mark.user-highlight') || !node.data.slice(from, to).trim()) return;
+      const range = document.createRange();
+      range.setStart(node, from);
+      range.setEnd(node, to);
+      const mark = document.createElement('mark');
+      mark.className = 'user-highlight';
+      range.surroundContents(mark);
+    });
+  }
+
+  const applyHighlights = () => state.highlights.forEach(([s, e]) => wrap(s, e));
+
+  function selectionInPassage() {
+    const sel = window.getSelection();
+    if (!sel.rangeCount || sel.isCollapsed) return null;
+    const range = sel.getRangeAt(0);
+    const root = el['passage-content'];
+    return root.contains(range.startContainer) && root.contains(range.endContainer) ? range : null;
+  }
+
+  function highlight(range) {
+    if (!range || !state) return;
+    const offset = (container, position) => {
+      const before = document.createRange();
+      before.selectNodeContents(el['passage-content']);
+      before.setEnd(container, position);
+      return before.toString().length;
+    };
+    const pair = [offset(range.startContainer, range.startOffset), offset(range.endContainer, range.endOffset)];
+    state.highlights.push(pair);
+    wrap(...pair);
+    window.getSelection().removeAllRanges();
+    hlButton.hidden = true;
+    save();
+  }
+
+  function clearHighlights() {
+    if (!state) return;
+    $$('mark.user-highlight', el['passage-content']).forEach((m) => m.replaceWith(...m.childNodes));
+    el['passage-content'].normalize();
+    state.highlights = [];
+    save();
+  }
+
+  /* ---------- Bộ lọc ---------- */
+  function setFilter(filter) {
+    $$('.filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === filter));
+    questions.forEach((q, n) => {
+      const show = filter === 'all' ||
+        (filter === 'unanswered' && !isAnswered(n)) ||
+        (filter === 'wrong' && isRevealed(n) && !isCorrect(n)) ||
+        (filter === 'flagged' && !!state.flagged[n]);
+      $(`.q-card[data-qid="${n}"]`).hidden = !show;
+    });
+    $$('.q-group', el['questions-container']).forEach((g) => { g.hidden = !$$('.q-card', g).some((c) => !c.hidden); });
+  }
+
+  /* ---------- Đồng hồ ---------- */
+  let paused = false;
+
+  function renderTimer() {
+    const total = Math.max(0, Math.ceil(state.remaining));
+    el['timer-display'].textContent = `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`;
+    el['btn-pause-timer'].textContent = paused ? 'Tiếp tục' : 'Tạm dừng';
+    el['btn-pause-timer'].disabled = state.submitted;
+  }
+
+  function tick() {
+    const now = Date.now();
+    const passed = (now - lastTick) / 1000;
+    lastTick = now;
+    if (!state || paused || state.submitted || state.remaining <= 0) return;
+    state.remaining = Math.max(0, state.remaining - passed);
+    renderTimer();
+    save();
+    if (state.remaining === 0) {
+      submit(true);
+      window.alert('Hết giờ! Bài làm đã được nộp.');
+    }
+  }
+
+  /* ---------- Cỡ chữ, thanh kéo, modal ---------- */
+  let fontSize = Number(store.get('font')) || 16;
+  function setFont(size) {
+    fontSize = Math.min(24, Math.max(13, size));
+    document.documentElement.style.setProperty('--passage-font-size', fontSize + 'px');
+    store.set('font', fontSize);
+  }
+
+  let split = Number(store.get('split')) || 50;
+  function setSplit(percent) {
+    split = Math.min(72, Math.max(28, percent));
+    el['passage-pane'].style.flexBasis = split + '%';
+    el.resizer.setAttribute('aria-valuenow', Math.round(split));
+    store.set('split', split);
+  }
+
+  function initResizer() {
+    const bar = el.resizer;
+    bar.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      bar.setPointerCapture(e.pointerId);
+      bar.classList.add('dragging');
+    });
+    bar.addEventListener('pointermove', (e) => {
+      if (!bar.classList.contains('dragging')) return;
+      const box = el.workspace.getBoundingClientRect();
+      setSplit(((e.clientX - box.left) / box.width) * 100);
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => bar.addEventListener(type, () => bar.classList.remove('dragging')));
+    bar.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      e.preventDefault();
+      setSplit(split + (e.key === 'ArrowLeft' ? -2 : 2));
+    });
+  }
+
+  const toggleTheory = (open) => {
+    el['theory-modal'].hidden = !open;
+    (open ? el['btn-close-theory'] : el['btn-theory']).focus();
+  };
+
+  /* ---------- Sự kiện ---------- */
+  function bindEvents() {
+    el['unit-select'].addEventListener('change', (e) => loadUnit(e.target.value));
+    el['activity-select'].addEventListener('change', (e) => loadActivity(e.target.value));
+
+    const box = el['questions-container'];
+    box.addEventListener('input', (e) => {
+      if (e.target.matches('input.q-input')) setAnswer(Number(e.target.dataset.n), e.target.value);
+    });
+    box.addEventListener('change', (e) => {
+      if (!e.target.matches('input[type="radio"], select.q-select')) return;
+      const n = Number(e.target.dataset.n);
+      setAnswer(n, e.target.value);
+      grade(n);
+    });
+    box.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && e.target.matches('input.q-input')) grade(Number(e.target.dataset.n));
+    });
+    box.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-action]');
+      if (!button) return;
+      const n = Number(button.dataset.n);
+      const action = button.dataset.action;
+      if (action === 'check') grade(n);
+      if (action === 'locate') showEvidence(n);
+      if (action === 'hint') {
+        const hint = $('.q-hint-box', button.closest('.q-card'));
+        hint.hidden = !hint.hidden;
+        button.classList.toggle('active', !hint.hidden);
+      }
+      if (action === 'flag') {
+        state.flagged[n] = !state.flagged[n];
+        paint(n);
+        save();
+      }
+    });
+
+    el['question-palette'].addEventListener('click', (e) => {
+      const item = e.target.closest('.palette-item');
+      if (!item) return;
+      const card = $(`.q-card[data-qid="${item.dataset.qid}"]`);
+      if (card.hidden) setFilter('all');
+      $$('.palette-item').forEach((p) => p.classList.toggle('active', p === item));
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+
+    $$('.filter-btn').forEach((b) => b.addEventListener('click', () => { if (state) setFilter(b.dataset.filter); }));
+    el['mode-practice'].addEventListener('click', () => setMode('practice'));
+    el['mode-exam'].addEventListener('click', () => setMode('exam'));
+    el['btn-submit'].addEventListener('click', () => submit(false));
+    el['btn-reset'].addEventListener('click', () => {
+      if (!state || !window.confirm('Xóa toàn bộ đáp án của bài này và làm lại?')) return;
+      paused = false;
+      reset(state.mode);
+    });
+    el['btn-pause-timer'].addEventListener('click', () => {
+      if (!state) return;
+      tick();
+      paused = !paused;
+      renderTimer();
+      save();
+    });
+
+    el['btn-font-dec'].addEventListener('click', () => setFont(fontSize - 1));
+    el['btn-font-inc'].addEventListener('click', () => setFont(fontSize + 1));
+    el['btn-clear-hl'].addEventListener('click', clearHighlights);
+
+    document.addEventListener('selectionchange', () => {
+      const range = selectionInPassage();
+      hlButton.hidden = !range || !range.toString().trim();
+      if (hlButton.hidden) return;
+      pendingRange = range.cloneRange();
+      const rect = range.getBoundingClientRect();
+      hlButton.style.top = `${Math.min(rect.bottom + 8, window.innerHeight - 44)}px`;
+      hlButton.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 110))}px`;
+    });
+    hlButton.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ vùng bôi đen
+    hlButton.addEventListener('click', () => highlight(pendingRange));
+    el['passage-pane'].addEventListener('scroll', () => { hlButton.hidden = true; });
+
+    el['btn-theory'].addEventListener('click', () => toggleTheory(true));
+    el['btn-close-theory'].addEventListener('click', () => toggleTheory(false));
+    el['btn-close-theory-footer'].addEventListener('click', () => toggleTheory(false));
+    el['theory-modal'].addEventListener('click', (e) => { if (e.target === el['theory-modal']) toggleTheory(false); });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !el['theory-modal'].hidden) toggleTheory(false);
+      if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.matches('input, select, textarea')) {
+        highlight(selectionInPassage());
+      }
+    });
+    window.addEventListener('beforeunload', save);
+  }
+
+  /* ---------- Khởi động ---------- */
+  function init() {
+    if (!DATA.length) {
+      el['passage-title'].textContent = 'Không tìm thấy dữ liệu';
+      el['passage-content'].innerHTML = '<p>Hãy kiểm tra file <code>units.js</code> nằm cùng thư mục với <code>index.html</code>.</p>';
+      el['questions-container'].innerHTML = el['question-palette'].innerHTML = '';
+      return;
+    }
+    fillUnitSelect();
+    bindEvents();
+    initResizer();
+    setFont(fontSize);
+    setSplit(split);
+    const last = store.get('last') || {};
+    loadUnit(last.unit, last.activity);
+    setInterval(tick, 1000);
+  }
+
+  init();
 })();
