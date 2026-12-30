@@ -6,7 +6,9 @@
   const $ = (s, root = document) => root.querySelector(s);
   const $$ = (s, root = document) => Array.from(root.querySelectorAll(s));
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const norm = (s) => String(s ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
+  const norm = (s) => String(s ?? '').toLowerCase().replace(/[‐-―−]/g, '-').replace(/’/g, "'")
+    .replace(/\s+/g, ' ').replace(/ ?- ?/g, '-').replace(/ (?=[%°])/g, '')
+    .trim().replace(/^["'“”]+|["'“”.,;:!?]+$/g, '').trim();
   const words = (s) => (norm(s) ? norm(s).split(' ').length : 0);
 
   const store = {
@@ -30,6 +32,7 @@
   let questions = new Map(); // số câu -> { ...câu hỏi, group, kind }
   let lastTick = Date.now();
   let pendingRange = null;
+  let current = 1;
 
   /* ---------- Style bổ sung (không sửa style.css) ---------- */
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -54,7 +57,13 @@
   const duration = () => (Number(activity.suggestedTime) || 20) * 60;
   const freshState = (mode) => ({ mode, answers: {}, graded: {}, peeked: {}, closed: {}, seen: {}, highlights: [], submitted: false, remaining: duration() });
   const memory = {};
-  const save = () => { if (activity && state) memory[activity.id] = state; };
+  const save = () => {
+    if (!activity || !state) return;
+    memory[activity.id] = state;
+    const started = !state.submitted && (Object.values(state.answers).some(Boolean) || Object.keys(state.peeked).length || state.highlights.length);
+    store.set('draft:' + activity.id, started ? state : null);
+    if (started) store.set('last-draft', { unit: DATA.find((u) => (u.activities || []).includes(activity)).id, activity: activity.id });
+  };
   const isAnswered = (n) => norm(state.answers[n]) !== '';
   const isCorrect = (n) => !state.peeked[n] && questions.get(n).answer.some((a) => norm(a) === norm(state.answers[n]));
   const isRevealed = (n) => state.submitted || (state.mode === 'practice' && !!(state.graded[n] || state.peeked[n]));
@@ -103,7 +112,7 @@
     el['activity-select'].value = activity.id;
     (activity.questionGroups || []).forEach((g) => g.questions.forEach((q) => questions.set(Number(q.num), { ...q, group: g, kind: g.type })));
 
-    const saved = memory[activity.id];
+    const saved = memory[activity.id] || store.get('draft:' + activity.id);
     state = { ...freshState(store.get('mode') || 'practice'), ...(saved || {}) };
     render();
   }
@@ -199,6 +208,7 @@
     });
 
     refresh();
+    focusQ(Array.from(questions.keys())[0]);
     el['passage-pane'].scrollTop = el['questions-pane'].scrollTop = 0;
     lastTick = Date.now();
     renderTimer();
@@ -262,6 +272,10 @@
       const passed = correct / nums.length >= 0.7;
       box.className = `score-box ${passed ? 'feedback-correct' : 'feedback-wrong'}`;
       box.textContent = `Kết quả: ${correct}/${nums.length} câu đúng (${percent}%). ${passed ? 'Đạt mục tiêu 70%.' : 'Chưa đạt mục tiêu 70%.'}`;
+      if (correct < nums.length) {
+        box.insertAdjacentHTML('beforeend', ' <button type="button" class="btn-ghost" data-redo>Làm lại câu sai</button>');
+        $('[data-redo]', box).addEventListener('click', redoWrong);
+      }
     }
   }
 
@@ -296,6 +310,86 @@
     save();
   }
 
+  function redoWrong() {
+    const wrong = Array.from(questions.keys()).filter((n) => !isCorrect(n));
+    questions.forEach((q, n) => { state.graded[n] = true; });
+    wrong.forEach((n) => { delete state.answers[n]; delete state.graded[n]; delete state.peeked[n]; delete state.closed[n]; });
+    Object.assign(state, { mode: 'practice', submitted: false, remaining: duration() });
+    save();
+    render();
+    jumpTo(wrong[0]);
+  }
+
+  function focusQ(n) {
+    if (!questions.has(n)) return;
+    current = n;
+    const rich = questions.get(n).kind === 'rich_fill';
+    $$('.q-group', el['questions-container']).forEach((group) => {
+      const cards = $$('.q-card', group);
+      const mine = cards.some((c) => Number(c.dataset.qid) === n);
+      group.hidden = phone.matches && !mine;
+      cards.forEach((c) => { c.hidden = phone.matches && !rich && Number(c.dataset.qid) !== n; });
+    });
+    $('.qnav [data-grid]').textContent = `Câu ${n}/${questions.size}`;
+  }
+
+  function jumpTo(n) {
+    focusQ(n);
+    $(`.q-card[data-qid="${n}"]`).scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+
+  // Trước/Sau: dạng điền tóm tắt đi qua cả đoạn một lần
+  function step(dir) {
+    const q = questions.get(current);
+    let n = current + dir;
+    while (questions.has(n) && q.kind === 'rich_fill' && questions.get(n).group === q.group) n += dir;
+    if (!questions.has(n)) return;
+    el['questions-pane'].scrollTop = 0;
+    focusQ(n);
+  }
+
+  function showGrid() {
+    const tiles = Array.from(questions.keys()).map((n) => {
+      const kind = isRevealed(n) ? (isCorrect(n) ? 'feedback-correct' : 'feedback-wrong') : isAnswered(n) ? 'feedback-peek' : '';
+      return `<button type="button" class="tile ${kind}" data-jump="${n}">${n}</button>`;
+    }).join('');
+    openBox('Chọn câu', `<div class="tiles">${tiles}</div>`);
+    $$('[data-jump]', overlay).forEach((b) => b.addEventListener('click', () => { closeBox(); jumpTo(Number(b.dataset.jump)); }));
+  }
+
+  /* ---------- Sổ từ vựng ---------- */
+  const wordButton = Object.assign(document.createElement('button'), { type: 'button', className: 'btn-primary hl-pop', textContent: 'Lưu từ', hidden: true });
+  document.body.appendChild(wordButton);
+
+  function saveWord() {
+    const word = pendingRange && pendingRange.toString().trim();
+    if (!word) return;
+    const block = pendingRange.startContainer.parentElement.closest('p');
+    const sentences = block ? block.textContent.match(/[^.!?]+[.!?]*/g) || [] : [];
+    const context = (sentences.find((x) => x.includes(word)) || '').trim();
+    const list = store.get('words') || [];
+    if (!list.some((x) => norm(x.word) === norm(word))) list.unshift({ word, context, meaning: '' });
+    store.set('words', list);
+    window.getSelection().removeAllRanges();
+  }
+
+  function showWords() {
+    const list = store.get('words') || [];
+    openBox('Sổ từ vựng', list.length ? list.map((x, i) => `<div class="word-row"><strong>${esc(x.word)}</strong>
+      <button type="button" class="btn-ghost" data-del="${i}">Xóa</button><p>${esc(x.context)}</p>
+      <input class="q-input" data-mean="${i}" value="${esc(x.meaning)}" placeholder="Nghĩa của bạn"></div>`).join('')
+      : '<p>Chưa có từ nào. Trong bài đọc, bôi đen một từ rồi bấm "Lưu từ".</p>');
+    $$('[data-del]', overlay).forEach((b) => b.addEventListener('click', () => {
+      list.splice(Number(b.dataset.del), 1);
+      store.set('words', list);
+      showWords();
+    }));
+    $$('[data-mean]', overlay).forEach((input) => input.addEventListener('input', () => {
+      list[input.dataset.mean].meaning = input.value;
+      store.set('words', list);
+    }));
+  }
+
   function submit(auto) {
     if (!state || state.submitted) return;
     const blank = Array.from(questions.keys()).filter((n) => !isAnswered(n)).length;
@@ -305,7 +399,6 @@
     renderTimer();
     save();
     el['questions-pane'].scrollTop = 0;
-    showPane('questions');
     $('.score-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -333,7 +426,6 @@
   const evidence = (n) => $$(`.ev[data-q="${n}"]`, el['passage-content']);
 
   function showEvidence(n, jump) {
-    if (jump) showPane('passage');
     $$('.ev.active-evidence', el['passage-content']).forEach((s) => s.classList.remove('active-evidence'));
     const spans = evidence(n);
     if (!spans.length) return;
@@ -456,7 +548,8 @@
     bar.addEventListener('pointermove', (e) => {
       if (!bar.classList.contains('dragging')) return;
       const box = el.workspace.getBoundingClientRect();
-      setSplit(((e.clientX - box.left) / box.width) * 100);
+      if (phone.matches) el.workspace.style.setProperty('--split-h', Math.min(75, Math.max(20, ((e.clientY - box.top) / box.height) * 100)) + '%');
+      else setSplit(((e.clientX - box.left) / box.width) * 100);
     });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach((type) => bar.addEventListener(type, () => bar.classList.remove('dragging')));
     bar.addEventListener('keydown', (e) => {
@@ -527,15 +620,20 @@
     document.addEventListener('selectionchange', () => {
       const range = selectionInPassage();
       hlButton.hidden = !range || !range.toString().trim();
+      wordButton.hidden = hlButton.hidden || range.toString().trim().length > 60;
       if (hlButton.hidden) return;
       pendingRange = range.cloneRange();
       const rect = range.getBoundingClientRect();
       hlButton.style.top = `${Math.min(rect.bottom + 8, window.innerHeight - 44)}px`;
-      hlButton.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 110))}px`;
+      hlButton.style.left = `${Math.max(8, Math.min(rect.left, window.innerWidth - 210))}px`;
+      wordButton.style.top = hlButton.style.top;
+      wordButton.style.left = `${parseFloat(hlButton.style.left) + 108}px`;
     });
     hlButton.addEventListener('pointerdown', (e) => e.preventDefault()); // giữ vùng bôi đen
     hlButton.addEventListener('click', () => highlight(pendingRange));
-    el['passage-pane'].addEventListener('scroll', () => { hlButton.hidden = true; });
+    wordButton.addEventListener('pointerdown', (e) => e.preventDefault());
+    wordButton.addEventListener('click', saveWord);
+    el['passage-pane'].addEventListener('scroll', () => { hlButton.hidden = wordButton.hidden = true; });
 
     el['btn-theory'].addEventListener('click', () => toggleTheory(true));
     el['btn-close-theory'].addEventListener('click', () => toggleTheory(false));
@@ -553,21 +651,13 @@
 
   /* ---------- Bố cục gọn: 1 thanh trên + menu 3 gạch ---------- */
   const phone = window.matchMedia('(max-width: 900px)');
-  let paneButton;
-
-  function showPane(name) {
-    el.workspace.dataset.pane = name;
-    paneButton.textContent = name === 'passage' ? 'Câu hỏi' : 'Bài đọc';
-  }
-
   function buildLayout() {
     const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text || '' });
     const bar = make('div', 'topbar');
     const drawer = make('nav', 'drawer');
     const menu = make('button', 'btn-ghost', '☰');
     const tools = make('div', 'tools');
-    paneButton = make('button', 'btn-ghost pane-switch');
-    menu.type = paneButton.type = 'button';
+    menu.type = 'button';
     menu.setAttribute('aria-label', 'Mở menu');
 
     tools.append($('#stat-done').parentElement, $('#stat-correct').parentElement, $('.font-controls'), el['btn-clear-hl'], el['btn-reset']);
@@ -575,7 +665,7 @@
     back.type = 'button';
     back.addEventListener('click', () => { open(false); goHome(); });
     drawer.append(back, el['activity-select'], $('.mode-toggle'));
-    bar.append(menu, $('.timer-group'), tools, make('span', 'spacer'), paneButton, el['btn-submit']);
+    bar.append(menu, $('.timer-group'), tools, make('span', 'spacer'), el['btn-submit']);
     $('.app-shell').prepend(bar);
     document.body.append(drawer);
     $$('.app-header, .control-bar, .filter-bar, .palette-bar').forEach((x) => x.remove());
@@ -598,8 +688,24 @@
     drawer.addEventListener('change', () => { document.activeElement.blur(); open(false); });
     el['btn-theory'].addEventListener('click', () => open(false));
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
-    paneButton.addEventListener('click', () => showPane(el.workspace.dataset.pane === 'passage' ? 'questions' : 'passage'));
-    showPane('passage');
+    const nav = make('div', 'qnav');
+    nav.innerHTML = '<button type="button" class="btn-ghost" data-step="-1">Trước</button><button type="button" class="btn-ghost" data-grid></button><button type="button" class="btn-ghost" data-step="1">Sau</button>';
+    el.workspace.after(nav);
+    $$('[data-step]', nav).forEach((b) => b.addEventListener('click', () => step(Number(b.dataset.step))));
+    $('[data-grid]', nav).addEventListener('click', showGrid);
+    const done = el['stat-done'].parentElement;
+    done.style.cursor = 'pointer';
+    done.title = 'Xem bảng số câu';
+    done.addEventListener('click', () => { open(false); showGrid(); });
+    phone.addEventListener('change', () => focusQ(current));
+
+    // điện thoại: bàn phím hiện ra thì khung câu hỏi nở thêm
+    const viewport = $('meta[name=viewport]');
+    if (viewport) viewport.content += ', interactive-widget=resizes-content';
+    el['questions-container'].addEventListener('focusin', (e) => { if (e.target.matches('input.q-input')) el.workspace.classList.add('typing'); });
+    el['questions-container'].addEventListener('focusout', () => setTimeout(() => {
+      if (!document.activeElement.matches('input.q-input')) el.workspace.classList.remove('typing');
+    }, 100));
   }
 
   document.head.insertAdjacentHTML('beforeend', `<style>
@@ -608,7 +714,11 @@
     .topbar .btn-ghost{height:32px;white-space:nowrap}
     .tools{display:flex;align-items:center;gap:8px}
     .spacer{flex:1}
-    .pane-switch{display:none}
+    .qnav{display:none;justify-content:space-between;gap:8px;padding:6px 8px;background:var(--bg-card);border-top:1px solid var(--border)}
+    .qnav .btn-ghost{flex:1;height:36px}
+    .word-row{display:grid;grid-template-columns:1fr auto;gap:6px;padding:12px 0;border-bottom:1px solid var(--border)}
+    .word-row p{grid-column:1/-1;margin:0;color:var(--text-muted)}
+    .word-row input{grid-column:1/-1;max-width:none}
     .drawer{position:fixed;z-index:60;left:0;top:45px;width:min(300px,85vw);max-height:calc(100dvh - 45px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--primary);box-shadow:var(--shadow-md);transform:translateX(-110%);visibility:hidden;transition:transform .18s,visibility .18s}
     .drawer.open{transform:none;visibility:visible}
     .drawer .header-select{max-width:none;width:100%;flex:none}
@@ -623,10 +733,15 @@
     @media (max-width:900px){
       .app-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden}
       .topbar{gap:6px;padding:6px 8px}
-      .pane-switch{display:block}
-      .workspace{flex:1;overflow:hidden;padding:6px}
-      .workspace .pane{flex:1;height:100%;overflow-y:auto}
-      .workspace[data-pane=passage] .questions-pane,.workspace[data-pane=questions] .passage-pane{display:none}
+      .workspace{flex:1;min-height:0;overflow:hidden;padding:4px;gap:0}
+      .workspace .pane{width:100%;min-height:0;overflow-y:auto}
+      .workspace .passage-pane{flex:0 0 var(--split-h,55%)!important}
+      .workspace.typing .passage-pane{flex-basis:25%!important}
+      .workspace .questions-pane{flex:1 1 0}
+      .workspace .resizer{display:flex;width:100%;height:18px;cursor:row-resize}
+      .workspace .resizer-handle,.workspace .resizer:hover .resizer-handle,.workspace .resizer.dragging .resizer-handle{width:56px;height:5px}
+      .qnav{display:flex}
+      .q-group-banner{position:static}
       .btn-icon-text{padding:0 6px}
     }
   </style>`);
@@ -639,7 +754,7 @@
       <li>Bấm <strong>Start</strong>, chọn unit rồi làm bài. Mỗi bài có đồng hồ đếm ngược.</li>
       <li>Bấm <strong>Đáp án</strong> để xem giải thích. Bôi đen chữ trong bài rồi bấm <strong>H</strong> để highlight.</li>
       <li><strong>Trick lỏ</strong> là nơi đọc lại lý thuyết và mẹo.</li>
-      <li>Bài làm không được lưu khi tải lại trang.</li>
+      <li>Bài đang làm dở được lưu nháp, nộp xong thì xóa. Từ đã lưu nằm trong <strong>Sổ từ vựng</strong>.</li>
     </ul>
     <h3>Lời chúc</h3>
     <p>Mỗi ngày đọc một chút, hiểu thêm một chút. Chúc bạn làm bài bình tĩnh, đọc đâu trúng đó và sớm đạt band mong muốn!</p>`;
@@ -693,8 +808,18 @@
   function goHome() {
     save();
     closeBox();
-    hlButton.hidden = true;
+    hlButton.hidden = wordButton.hidden = true;
     home.hidden = false;
+    showResume();
+  }
+
+  function showResume() {
+    const last = store.get('last-draft');
+    const u = last && DATA.find((x) => x.id === last.unit);
+    const found = u && (u.activities || []).find((a) => a.id === last.activity);
+    const button = $('[data-resume]', home);
+    button.hidden = !found || !store.get('draft:' + found.id);
+    if (!button.hidden) button.textContent = `Làm tiếp: Unit ${unitNumber(u)}`;
   }
 
   function setTheme(theme) {
@@ -709,18 +834,27 @@
       <h1>READING</h1>
       <button type="button" class="home-btn primary" data-go="start">Start</button>
       <button type="button" class="home-btn" data-go="tips">Trick lỏ</button>
-      <button type="button" class="home-btn" data-go="guide">Hướng dẫn</button>`;
+      <button type="button" class="home-btn" data-go="words">Sổ từ vựng</button>
+      <button type="button" class="home-btn" data-go="guide">Hướng dẫn</button>
+      <button type="button" class="home-btn" data-resume hidden></button>`;
     overlay = Object.assign(document.createElement('div'), { className: 'overlay', hidden: true });
     document.body.append(home, overlay);
     home.addEventListener('click', (e) => {
       const go = e.target.dataset.go;
       if (go === 'guide') openBox('Hướng dẫn', `<div class="theory">${GUIDE_HTML}</div>`);
+      else if (go === 'words') showWords();
       else if (go) showUnits(go);
+      else if (e.target.matches('[data-resume]')) {
+        const last = store.get('last-draft');
+        const u = DATA.find((x) => x.id === last.unit);
+        enter(u, u.activities.find((a) => a.id === last.activity));
+      }
     });
     $('.theme-btn', home).addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeBox(); });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBox(); });
     window.addEventListener('popstate', goHome);
+    showResume();
     setTheme(store.get('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
   }
 
