@@ -52,11 +52,12 @@
 
   /* ---------- Trạng thái ---------- */
   const duration = () => (Number(activity.suggestedTime) || 20) * 60;
-  const freshState = (mode) => ({ mode, answers: {}, graded: {}, flagged: {}, seen: {}, highlights: [], submitted: false, remaining: duration() });
-  const save = () => { if (activity) store.set(activity.id, state); };
+  const freshState = (mode) => ({ mode, answers: {}, graded: {}, peeked: {}, closed: {}, seen: {}, highlights: [], submitted: false, remaining: duration() });
+  const memory = {};
+  const save = () => { if (activity && state) memory[activity.id] = state; };
   const isAnswered = (n) => norm(state.answers[n]) !== '';
-  const isCorrect = (n) => questions.get(n).answer.some((a) => norm(a) === norm(state.answers[n]));
-  const isRevealed = (n) => state.submitted || (state.mode === 'practice' && !!state.graded[n]);
+  const isCorrect = (n) => !state.peeked[n] && questions.get(n).answer.some((a) => norm(a) === norm(state.answers[n]));
+  const isRevealed = (n) => state.submitted || (state.mode === 'practice' && !!(state.graded[n] || state.peeked[n]));
 
   /* ---------- Điều hướng ---------- */
   const CATEGORIES = [
@@ -96,15 +97,14 @@
       state = null;
       el['passage-title'].textContent = unit.title;
       el['passage-content'].innerHTML = '<p>Unit này chưa có bài đọc.</p>';
-      el['questions-container'].innerHTML = el['question-palette'].innerHTML = '';
+      el['questions-container'].innerHTML = '';
       return;
     }
     el['activity-select'].value = activity.id;
     (activity.questionGroups || []).forEach((g) => g.questions.forEach((q) => questions.set(Number(q.num), { ...q, group: g, kind: g.type })));
 
-    const saved = store.get(activity.id);
+    const saved = memory[activity.id];
     state = { ...freshState(store.get('mode') || 'practice'), ...(saved || {}) };
-    store.set('last', { unit: unit.id, activity: activity.id });
     render();
   }
 
@@ -155,7 +155,7 @@
         <div class="q-title-wrap"><span class="q-num">${n}</span><span class="q-statement">${esc(q.prompt)}</span></div>
         <div class="q-actions">
           <button type="button" class="btn-hint" data-action="hint" data-n="${n}">💡 Gợi ý</button>
-          <button type="button" class="btn-flag" data-action="flag" data-n="${n}">☆ Đánh dấu</button>
+          <button type="button" class="btn-flag" data-action="answer" data-n="${n}">Đáp án</button>
         </div>
       </div>
       <div class="q-hint-box" hidden><strong>Gợi ý:</strong> ${esc(q.hint || 'Chưa có gợi ý.')}</div>
@@ -190,7 +190,6 @@
     Object.keys(state.seen).forEach((n) => evidence(n).forEach((s) => s.classList.add('ev-seen')));
 
     el['questions-container'].innerHTML = '<div class="score-box" hidden></div>' + (activity.questionGroups || []).map(groupHtml).join('');
-    el['question-palette'].innerHTML = Array.from(questions.keys()).map((n) => `<button type="button" class="palette-item" data-qid="${n}">${n}</button>`).join('');
 
     $$('[data-n]', el['questions-container']).forEach((input) => {
       const value = state.answers[input.dataset.n];
@@ -199,7 +198,6 @@
       else if (input.matches('input, select')) input.value = value;
     });
 
-    setFilter('all');
     refresh();
     el['passage-pane'].scrollTop = el['questions-pane'].scrollTop = 0;
     lastTick = Date.now();
@@ -213,7 +211,11 @@
     const revealed = isRevealed(n);
     const ok = revealed && isCorrect(n);
     card.classList.toggle('is-correct', ok);
-    card.classList.toggle('is-wrong', revealed && !ok);
+    const peeked = !state.submitted && !!state.peeked[n];
+    card.classList.toggle('is-wrong', revealed && !ok && !peeked);
+    const answerBtn = $('[data-action="answer"]', card);
+    answerBtn.hidden = state.mode === 'exam' && !state.submitted;
+    answerBtn.textContent = revealed && !state.closed[n] ? 'Ẩn đáp án' : 'Đáp án';
 
     $$(`input[data-n="${n}"], select[data-n="${n}"]`).forEach((c) => {
       c.disabled = revealed;
@@ -232,23 +234,13 @@
     }
 
     const box = $('.q-feedback', card);
-    box.hidden = !revealed;
-    box.className = `q-feedback ${ok ? 'feedback-correct' : 'feedback-wrong'}`;
+    box.hidden = !revealed || !!state.closed[n];
+    box.className = `q-feedback ${ok ? 'feedback-correct' : peeked ? 'feedback-peek' : 'feedback-wrong'}`;
     box.innerHTML = revealed ? `<div class="feedback-top">
-        <span class="feedback-badge">${ok ? '✓ Chính xác' : isAnswered(n) ? '✕ Chưa chính xác' : '✕ Chưa trả lời'} • Đáp án: ${esc(q.answer.join(' / ').toUpperCase())}</span>
+        <span class="feedback-badge">${ok ? '✓ Chính xác' : state.peeked[n] ? 'Đã xem, không tính điểm' : isAnswered(n) ? '✕ Chưa chính xác' : '✕ Chưa trả lời'} • Đáp án: ${esc(q.answer.join(' / ').toUpperCase())}</span>
         <button type="button" class="btn-locate-ev" data-action="locate" data-n="${n}">🔍 Xem dẫn chứng</button>
       </div><p class="feedback-explain">${esc(q.explanation)}</p>` : '';
 
-    const flagged = !!state.flagged[n];
-    const flag = $('.btn-flag', card);
-    flag.classList.toggle('flagged', flagged);
-    flag.textContent = flagged ? '★ Đã đánh dấu' : '☆ Đánh dấu';
-
-    const item = $(`.palette-item[data-qid="${n}"]`);
-    item.classList.toggle('answered', !revealed && isAnswered(n));
-    item.classList.toggle('correct', ok);
-    item.classList.toggle('wrong', revealed && !ok);
-    item.classList.toggle('flagged', flagged);
   }
 
   function refreshStats() {
@@ -295,6 +287,15 @@
     showEvidence(n);
   }
 
+  function toggleAnswer(n) {
+    if (isRevealed(n)) state.closed[n] = !state.closed[n];
+    else state.peeked[n] = true;
+    paint(n);
+    refreshStats();
+    if (!state.closed[n]) showEvidence(n, false);
+    save();
+  }
+
   function submit(auto) {
     if (!state || state.submitted) return;
     const blank = Array.from(questions.keys()).filter((n) => !isAnswered(n)).length;
@@ -304,6 +305,7 @@
     renderTimer();
     save();
     el['questions-pane'].scrollTop = 0;
+    showPane('questions');
     $('.score-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
@@ -330,7 +332,8 @@
   /* ---------- Dẫn chứng ---------- */
   const evidence = (n) => $$(`.ev[data-q="${n}"]`, el['passage-content']);
 
-  function showEvidence(n) {
+  function showEvidence(n, jump) {
+    if (jump) showPane('passage');
     $$('.ev.active-evidence', el['passage-content']).forEach((s) => s.classList.remove('active-evidence'));
     const spans = evidence(n);
     if (!spans.length) return;
@@ -403,19 +406,6 @@
     save();
   }
 
-  /* ---------- Bộ lọc ---------- */
-  function setFilter(filter) {
-    $$('.filter-btn').forEach((b) => b.classList.toggle('active', b.dataset.filter === filter));
-    questions.forEach((q, n) => {
-      const show = filter === 'all' ||
-        (filter === 'unanswered' && !isAnswered(n)) ||
-        (filter === 'wrong' && isRevealed(n) && !isCorrect(n)) ||
-        (filter === 'flagged' && !!state.flagged[n]);
-      $(`.q-card[data-qid="${n}"]`).hidden = !show;
-    });
-    $$('.q-group', el['questions-container']).forEach((g) => { g.hidden = !$$('.q-card', g).some((c) => !c.hidden); });
-  }
-
   /* ---------- Đồng hồ ---------- */
   let paused = false;
 
@@ -430,7 +420,7 @@
     const now = Date.now();
     const passed = (now - lastTick) / 1000;
     lastTick = now;
-    if (!state || paused || state.submitted || state.remaining <= 0) return;
+    if (!state || !home.hidden || !overlay.hidden || paused || state.submitted || state.remaining <= 0) return;
     state.remaining = Math.max(0, state.remaining - passed);
     renderTimer();
     save();
@@ -505,29 +495,15 @@
       const n = Number(button.dataset.n);
       const action = button.dataset.action;
       if (action === 'check') grade(n);
-      if (action === 'locate') showEvidence(n);
+      if (action === 'locate') showEvidence(n, true);
       if (action === 'hint') {
         const hint = $('.q-hint-box', button.closest('.q-card'));
         hint.hidden = !hint.hidden;
         button.classList.toggle('active', !hint.hidden);
       }
-      if (action === 'flag') {
-        state.flagged[n] = !state.flagged[n];
-        paint(n);
-        save();
-      }
+      if (action === 'answer') toggleAnswer(n);
     });
 
-    el['question-palette'].addEventListener('click', (e) => {
-      const item = e.target.closest('.palette-item');
-      if (!item) return;
-      const card = $(`.q-card[data-qid="${item.dataset.qid}"]`);
-      if (card.hidden) setFilter('all');
-      $$('.palette-item').forEach((p) => p.classList.toggle('active', p === item));
-      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-
-    $$('.filter-btn').forEach((b) => b.addEventListener('click', () => { if (state) setFilter(b.dataset.filter); }));
     el['mode-practice'].addEventListener('click', () => setMode('practice'));
     el['mode-exam'].addEventListener('click', () => setMode('exam'));
     el['btn-submit'].addEventListener('click', () => submit(false));
@@ -575,21 +551,233 @@
     window.addEventListener('beforeunload', save);
   }
 
+  /* ---------- Bố cục gọn: 1 thanh trên + menu 3 gạch ---------- */
+  const phone = window.matchMedia('(max-width: 900px)');
+  let paneButton;
+
+  function showPane(name) {
+    el.workspace.dataset.pane = name;
+    paneButton.textContent = name === 'passage' ? 'Câu hỏi' : 'Bài đọc';
+  }
+
+  function buildLayout() {
+    const make = (tag, className, text) => Object.assign(document.createElement(tag), { className, textContent: text || '' });
+    const bar = make('div', 'topbar');
+    const drawer = make('nav', 'drawer');
+    const menu = make('button', 'btn-ghost', '☰');
+    const tools = make('div', 'tools');
+    paneButton = make('button', 'btn-ghost pane-switch');
+    menu.type = paneButton.type = 'button';
+    menu.setAttribute('aria-label', 'Mở menu');
+
+    tools.append($('#stat-done').parentElement, $('#stat-correct').parentElement, $('.font-controls'), el['btn-clear-hl'], el['btn-reset']);
+    const back = make('button', 'btn-ghost', 'Trang chủ');
+    back.type = 'button';
+    back.addEventListener('click', () => { open(false); goHome(); });
+    drawer.append(back, el['activity-select'], $('.mode-toggle'));
+    bar.append(menu, $('.timer-group'), tools, make('span', 'spacer'), paneButton, el['btn-submit']);
+    $('.app-shell').prepend(bar);
+    document.body.append(drawer);
+    $$('.app-header, .control-bar, .filter-bar, .palette-bar').forEach((x) => x.remove());
+
+    const open = (value) => {
+      drawer.classList.toggle('open', value);
+      menu.setAttribute('aria-expanded', value);
+    };
+    const place = () => (phone.matches ? drawer : bar).insertBefore(tools, phone.matches ? null : $('.spacer', bar));
+    phone.addEventListener('change', place);
+    place();
+
+    menu.addEventListener('click', () => open(window.matchMedia('(hover: hover)').matches || !drawer.classList.contains('open')));
+    menu.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') open(true); });
+    document.addEventListener('pointerdown', (e) => { if (!drawer.contains(e.target) && !menu.contains(e.target)) open(false); });
+    drawer.addEventListener('pointerleave', (e) => {
+      // không đóng khi đang chọn trong danh sách xổ xuống
+      if (e.pointerType === 'mouse' && !drawer.contains(document.activeElement)) open(false);
+    });
+    drawer.addEventListener('change', () => { document.activeElement.blur(); open(false); });
+    el['btn-theory'].addEventListener('click', () => open(false));
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
+    paneButton.addEventListener('click', () => showPane(el.workspace.dataset.pane === 'passage' ? 'questions' : 'passage'));
+    showPane('passage');
+  }
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .app-shell{height:100vh;height:100dvh}
+    .topbar{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--bg-card);border-bottom:1px solid var(--border);flex-shrink:0}
+    .topbar .btn-ghost{height:32px;white-space:nowrap}
+    .tools{display:flex;align-items:center;gap:8px}
+    .spacer{flex:1}
+    .pane-switch{display:none}
+    .drawer{position:fixed;z-index:60;left:0;top:45px;width:min(300px,85vw);max-height:calc(100dvh - 45px);overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:var(--primary);box-shadow:var(--shadow-md);transform:translateX(-110%);visibility:hidden;transition:transform .18s,visibility .18s}
+    .drawer.open{transform:none;visibility:visible}
+    .drawer .header-select{max-width:none;width:100%;flex:none}
+    .drawer>*{flex-shrink:0}
+    .drawer .tools{flex-wrap:wrap}
+    .workspace{padding:8px}
+    .q-card{padding:10px 12px}
+    .q-card-header{margin-bottom:8px}
+    .q-group{gap:8px}
+    .q-group-banner{position:sticky;top:0;z-index:5;padding:8px 12px}
+    .feedback-peek{background:var(--primary-soft);border:1px solid var(--border-strong)}
+    @media (max-width:900px){
+      .app-shell{height:100vh;height:100dvh;min-height:0;overflow:hidden}
+      .topbar{gap:6px;padding:6px 8px}
+      .pane-switch{display:block}
+      .workspace{flex:1;overflow:hidden;padding:6px}
+      .workspace .pane{flex:1;height:100%;overflow-y:auto}
+      .workspace[data-pane=passage] .questions-pane,.workspace[data-pane=questions] .passage-pane{display:none}
+      .btn-icon-text{padding:0 6px}
+    }
+  </style>`);
+
+  /* ---------- Trang chủ ---------- */
+  // LỜI CHÚC VÀ HƯỚNG DẪN: sửa trực tiếp ở đây
+  const GUIDE_HTML = `
+    <h3>Cách dùng</h3>
+    <ul>
+      <li>Bấm <strong>Start</strong>, chọn unit rồi làm bài. Mỗi bài có đồng hồ đếm ngược.</li>
+      <li>Bấm <strong>Đáp án</strong> để xem giải thích. Bôi đen chữ trong bài rồi bấm <strong>H</strong> để highlight.</li>
+      <li><strong>Trick lỏ</strong> là nơi đọc lại lý thuyết và mẹo.</li>
+      <li>Bài làm không được lưu khi tải lại trang.</li>
+    </ul>
+    <h3>Lời chúc</h3>
+    <p>Mỗi ngày đọc một chút, hiểu thêm một chút. Chúc bạn làm bài bình tĩnh, đọc đâu trúng đó và sớm đạt band mong muốn!</p>`;
+
+  let home, overlay;
+  const unitNumber = (u) => Number((String(u.id).match(/\d+/) || [])[0]);
+
+  function openBox(title, html, onBack) {
+    overlay.innerHTML = `<div class="box" role="dialog" aria-modal="true">
+      <div class="box-head">${onBack ? '<button type="button" class="btn-ghost" data-back aria-label="Quay lại">←</button>' : ''}<h2>${esc(title)}</h2></div>
+      <div class="box-body">${html}</div></div>`;
+    overlay.hidden = false;
+    if (onBack) $('[data-back]', overlay).addEventListener('click', onBack);
+  }
+  const closeBox = () => { overlay.hidden = true; lastTick = Date.now(); };
+
+  function showUnits(mode) {
+    let tiles = '';
+    for (let i = 1; i <= 20; i++) {
+      const u = DATA.find((x) => unitNumber(x) === i);
+      tiles += `<button type="button" class="tile" data-unit="${i}" ${u ? `title="${esc(u.title)}"` : 'disabled'}>${i}</button>`;
+    }
+    openBox(mode === 'tips' ? 'Trick lỏ: chọn unit' : 'Chọn unit', `<div class="tiles">${tiles}</div>`);
+    $$('.tile:not(:disabled)', overlay).forEach((tile) => tile.addEventListener('click', () => {
+      const u = DATA.find((x) => unitNumber(x) === Number(tile.dataset.unit));
+      if (mode === 'tips') openBox(u.title, `<div class="theory">${u.theoryHtml || 'Chưa có lý thuyết.'}</div>`, () => showUnits('tips'));
+      else pickActivity(u);
+    }));
+  }
+
+  function pickActivity(u) {
+    const list = u.activities || [];
+    if (list.length < 2) return enter(u, list[0]);
+    openBox(u.title, `<div class="choices">${list.map((a, i) => `<button type="button" class="btn-ghost" data-i="${i}">${esc(a.title)}</button>`).join('')}</div>`, () => showUnits('start'));
+    $$('[data-i]', overlay).forEach((b) => b.addEventListener('click', () => enter(u, list[b.dataset.i])));
+  }
+
+  function enter(u, a) {
+    closeBox();
+    home.hidden = true;
+    paused = false;
+    loadUnit(u.id, a && a.id);
+    history.pushState({ lesson: true }, '');
+    const seen = store.get('tips-seen') || {};
+    if (!seen[u.id] && u.theoryHtml) {
+      openBox('Nhắc nhẹ trước khi làm', `<div class="theory">${u.theoryHtml}</div>`);
+      store.set('tips-seen', { ...seen, [u.id]: true });
+    }
+  }
+
+  function goHome() {
+    save();
+    closeBox();
+    hlButton.hidden = true;
+    home.hidden = false;
+  }
+
+  function setTheme(theme) {
+    document.documentElement.dataset.theme = theme;
+    $('.theme-btn', home).textContent = theme === 'dark' ? 'Sáng' : 'Tối';
+    store.set('theme', theme);
+  }
+
+  function buildHome() {
+    home = Object.assign(document.createElement('main'), { className: 'home' });
+    home.innerHTML = `<button type="button" class="theme-btn"></button>
+      <h1>READING</h1>
+      <button type="button" class="home-btn primary" data-go="start">Start</button>
+      <button type="button" class="home-btn" data-go="tips">Trick lỏ</button>
+      <button type="button" class="home-btn" data-go="guide">Hướng dẫn</button>`;
+    overlay = Object.assign(document.createElement('div'), { className: 'overlay', hidden: true });
+    document.body.append(home, overlay);
+    home.addEventListener('click', (e) => {
+      const go = e.target.dataset.go;
+      if (go === 'guide') openBox('Hướng dẫn', `<div class="theory">${GUIDE_HTML}</div>`);
+      else if (go) showUnits(go);
+    });
+    $('.theme-btn', home).addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) closeBox(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeBox(); });
+    window.addEventListener('popstate', goHome);
+    setTheme(store.get('theme') || (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+  }
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .home{position:fixed;inset:0;z-index:70;background:var(--bg-page);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;padding:20px;overflow:auto}
+    .home h1{margin:0 0 20px;font-size:clamp(36px,9vw,64px);letter-spacing:.12em;color:var(--primary);border-bottom:4px solid var(--primary)}
+    .home-btn,.theme-btn,.tile{border:1px solid var(--border-strong);background:var(--bg-card);color:var(--text-main);border-radius:12px;cursor:pointer;font-weight:600}
+    .home-btn{width:min(260px,80vw);height:52px;font-size:17px;flex-shrink:0}
+    .home-btn.primary{background:var(--primary);border-color:var(--primary);color:var(--bg-card)}
+    .home-btn:hover,.tile:not(:disabled):hover{border-color:var(--primary);box-shadow:0 0 0 2px var(--primary)}
+    .theme-btn{position:absolute;top:16px;right:16px;width:52px;height:52px}
+    .overlay{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:28px}
+    .box{width:min(760px,100%);max-height:100%;display:flex;flex-direction:column;background:var(--bg-card);border-radius:16px;box-shadow:var(--shadow-md)}
+    .box-head{display:flex;align-items:center;gap:12px;padding:14px 20px;border-bottom:1px solid var(--border)}
+    .box-head h2{margin:0;font-size:18px}
+    .box-head .btn-ghost{font-size:18px}
+    .box-body{padding:20px;overflow:auto}
+    .tiles{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+    .tile{aspect-ratio:1.4;font-size:20px}
+    .tile:disabled{opacity:.35;cursor:default}
+    .choices{display:flex;flex-direction:column;gap:10px}
+    .choices .btn-ghost{height:auto;padding:14px;text-align:left}
+    .theory{font-size:15px;line-height:1.7;max-width:68ch}
+    .theory h3{margin:22px 0 8px;font-size:16px;color:var(--primary)}
+    .theory h3:first-child{margin-top:0}
+    .theory ul{margin:0;padding-left:20px}
+    .theory li{margin-bottom:8px}
+
+    :root[data-theme=dark]{color-scheme:dark;--primary:#5FC0CC;--primary-hover:#7DD0DA;--primary-soft:#17343A;--bg-page:#0F171B;--bg-card:#172228;--border:#29383F;--border-strong:#3D5058;--text-main:#DCE7EA;--text-muted:#93A7AE;--success:#4ADE80;--success-bg:#123524;--danger:#F87171;--danger-bg:#3B1C1F;--warning-bg:#3A2C10;--ev-bg:#5C4A0E;--user-hl-bg:#2F4A1C}
+    [data-theme=dark] :is(.btn-ghost,.btn-danger-outline,.btn-hint,.btn-flag,.btn-icon-text,.btn-locate-ev,.q-input,.q-select,.q-option,.font-controls,.timer-group,.stat-pill,.mode-toggle,.wb-chip,.q-hint-box){background:var(--bg-card);color:var(--text-main);border-color:var(--border-strong)}
+    [data-theme=dark] :is(.q-option.selected,.mode-btn.active,.btn-hint.active){background:var(--primary-soft);color:var(--primary)}
+    [data-theme=dark] :is(.btn-primary){color:#08171A}
+    [data-theme=dark] .q-group-banner{border-color:var(--border-strong);border-left-color:var(--primary)}
+    [data-theme=dark] :is(.feedback-correct,.feedback-wrong){color:var(--text-main);border-color:var(--border-strong)}
+    [data-theme=dark] .q-num{color:#08171A}
+    [data-theme=dark] .passage-content :is(.ev.active-evidence){color:#FFF}
+    [data-theme=dark] .passage-content .ev.ev-seen:not(.active-evidence){background:#3A3214}
+    [data-theme=dark] .drawer{background:var(--bg-card)}
+    @keyframes evidencePulse{50%{box-shadow:0 0 0 6px rgba(251,146,60,0)}}
+  </style>`);
+
   /* ---------- Khởi động ---------- */
   function init() {
     if (!DATA.length) {
       el['passage-title'].textContent = 'Không tìm thấy dữ liệu';
       el['passage-content'].innerHTML = '<p>Hãy kiểm tra file <code>units.js</code> nằm cùng thư mục với <code>index.html</code>.</p>';
-      el['questions-container'].innerHTML = el['question-palette'].innerHTML = '';
+      el['questions-container'].innerHTML = '';
       return;
     }
+    buildLayout();
     fillUnitSelect();
     bindEvents();
     initResizer();
     setFont(fontSize);
     setSplit(split);
-    const last = store.get('last') || {};
-    loadUnit(last.unit, last.activity);
+    buildHome();
+    loadUnit(DATA[0].id);
     setInterval(tick, 1000);
   }
 
