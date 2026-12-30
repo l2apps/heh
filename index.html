@@ -1,2105 +1,391 @@
 <!DOCTYPE html>
-<html lang="vi" class="dark">
+<html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <title>SYSTEM OS</title>
-  <link rel="manifest" href="manifest.json" />
-  <link rel="apple-touch-icon" href="icon.png" />
-  <meta name="theme-color" content="#070b14" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IELTS Reading Practice — Academic Self-Study</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700;800&display=swap" rel="stylesheet" />
-
-  <style>
-    :root {
-      --bg-deep: #070b14;
-      --panel-bg: rgba(13, 21, 38, 0.86);
-      --panel-border: rgba(0, 212, 255, 0.24);
-      --cyan: #00d4ff;
-      --violet: #7c3aed;
-      --hp: #ef4444;
-      --mp: #3b82f6;
-      --gold: #f59e0b;
-    }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
-
-    html, body {
-      max-width: 100vw;
-      overflow-x: hidden;
-    }
-
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: var(--bg-deep);
-      color: #e2e8f0;
-      background-image:
-        radial-gradient(circle at 15% 10%, rgba(0, 212, 255, 0.08), transparent 35%),
-        radial-gradient(circle at 85% 20%, rgba(124, 58, 237, 0.09), transparent 40%),
-        linear-gradient(rgba(0, 212, 255, 0.03) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(0, 212, 255, 0.03) 1px, transparent 1px);
-      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-      min-height: 100vh;
-      padding-bottom: calc(84px + env(safe-area-inset-bottom));
-    }
-
-    @media (min-width: 768px) {
-      body {
-        padding-bottom: 40px;
-      }
-    }
-
-    .font-mono-num {
-      font-family: 'JetBrains Mono', monospace;
-    }
-
-    .safe-bottom {
-      padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
-    }
-
-    /* Glassmorphic System Panel */
-    .sys-panel {
-      background: var(--panel-bg);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      border: 1px solid var(--panel-border);
-      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(0, 212, 255, 0.12);
-      border-radius: 16px;
-      transition: border-color 0.25s ease, box-shadow 0.25s ease;
-    }
-
-    .sys-glow-text {
-      text-shadow: 0 0 14px rgba(0, 212, 255, 0.55);
-    }
-
-    .rank-badge {
-      background: linear-gradient(135deg, rgba(0, 212, 255, 0.22), rgba(124, 58, 237, 0.32));
-      border: 1.5px solid var(--cyan);
-      box-shadow: 0 0 18px rgba(0, 212, 255, 0.35), inset 0 0 12px rgba(0, 212, 255, 0.2);
-    }
-
-    /* Progress Bars */
-    .bar-track {
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      border-radius: 9999px;
-      overflow: hidden;
-    }
-
-    .bar-fill {
-      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      border-radius: 9999px;
-    }
-
-    .bar-exp {
-      background: linear-gradient(90deg, #0284c7, #00d4ff, #a855f7);
-      box-shadow: 0 0 12px rgba(0, 212, 255, 0.5);
-    }
-
-    .bar-hp {
-      background: linear-gradient(90deg, #b91c1c, #ef4444, #f87171);
-      box-shadow: 0 0 10px rgba(239, 68, 68, 0.45);
-    }
-
-    .bar-mp {
-      background: linear-gradient(90deg, #1d4ed8, #3b82f6, #00d4ff);
-      box-shadow: 0 0 10px rgba(59, 130, 246, 0.45);
-    }
-
-    /* Touch-friendly minimum 44px */
-    .touch-btn {
-      min-height: 44px;
-      min-width: 44px;
-    }
-
-    /* Custom Scrollbar */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #070b14;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: rgba(0, 212, 255, 0.32);
-      border-radius: 9999px;
-    }
-
-    /* Excel-style Table (Mobile-friendly) */
-    .excel-scroll {
-      overflow-x: auto;
-      -webkit-overflow-scrolling: touch;
-      border-radius: 10px;
-      border: 1px solid rgba(0, 212, 255, 0.18);
-    }
-    .excel-table {
-      width: 100%;
-      min-width: 640px;
-      border-collapse: collapse;
-      font-size: 0.875rem;
-    }
-    .excel-table th {
-      background: rgba(0, 212, 255, 0.12);
-      color: #7dd3fc;
-      font-weight: 600;
-      text-align: left;
-      padding: 12px 10px;
-      border-bottom: 1px solid rgba(0, 212, 255, 0.25);
-      border-right: 1px solid rgba(0, 212, 255, 0.14);
-      white-space: nowrap;
-    }
-    .excel-table td {
-      border-bottom: 1px solid rgba(148, 163, 184, 0.16);
-      border-right: 1px solid rgba(148, 163, 184, 0.12);
-      padding: 4px;
-      background: rgba(7, 11, 20, 0.65);
-    }
-    .excel-input, .excel-select {
-      width: 100%;
-      min-height: 42px;
-      background: transparent;
-      color: #f1f5f9;
-      padding: 8px 10px;
-      border-radius: 8px;
-      border: 1px solid transparent;
-      outline: none;
-      font-size: 0.875rem;
-      transition: all 0.15s ease;
-    }
-    .excel-input:focus, .excel-select:focus {
-      background: rgba(15, 23, 42, 0.96);
-      border-color: #00d4ff;
-      box-shadow: 0 0 0 2px rgba(0, 212, 255, 0.2);
-    }
-    .excel-select option {
-      background: #0d1526;
-      color: #f1f5f9;
-    }
-
-    /* Active Nav Tab */
-    .nav-btn.active {
-      color: #00d4ff;
-      background: rgba(0, 212, 255, 0.14);
-      border-color: rgba(0, 212, 255, 0.45);
-      box-shadow: 0 0 14px rgba(0, 212, 255, 0.22);
-    }
-
-    /* Checkbox styling */
-    .sys-check {
-      appearance: none;
-      width: 24px;
-      height: 24px;
-      min-width: 24px;
-      border: 2px solid rgba(0, 212, 255, 0.6);
-      border-radius: 7px;
-      background: rgba(7, 11, 20, 0.85);
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      transition: all 0.2s ease;
-    }
-    .sys-check:checked {
-      background: #00d4ff;
-      border-color: #00d4ff;
-      box-shadow: 0 0 12px rgba(0, 212, 255, 0.6);
-    }
-    .sys-check:checked::after {
-      content: '✓';
-      color: #070b14;
-      font-weight: 800;
-      font-size: 15px;
-    }
-
-    /* Alarm Pulse Animation */
-    @keyframes alarmPulse {
-      0%, 100% { box-shadow: 0 0 20px rgba(239, 68, 68, 0.45), inset 0 0 20px rgba(239, 68, 68, 0.2); border-color: #ef4444; }
-      50% { box-shadow: 0 0 42px rgba(0, 212, 255, 0.85), inset 0 0 28px rgba(0, 212, 255, 0.35); border-color: #00d4ff; }
-    }
-    .alarm-ringing {
-      animation: alarmPulse 0.8s infinite;
-    }
-
-    /* Toast Animation */
-    @keyframes slideInTop {
-      from { transform: translateY(-20px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
-    }
-    .toast-enter {
-      animation: slideInTop 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-  </style>
-<style>*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.17 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.container{width:100%}@media (min-width:640px){.container{max-width:640px}}@media (min-width:768px){.container{max-width:768px}}@media (min-width:1024px){.container{max-width:1024px}}@media (min-width:1280px){.container{max-width:1280px}}@media (min-width:1536px){.container{max-width:1536px}}.pointer-events-none{pointer-events:none}.pointer-events-auto{pointer-events:auto}.collapse{visibility:collapse}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-0{bottom:0}.left-0{left:0}.left-1\/2{left:50%}.right-0{right:0}.top-0{top:0}.top-3{top:.75rem}.z-40{z-index:40}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.col-span-12{grid-column:span 12/span 12}.col-span-2{grid-column:span 2/span 2}.col-span-4{grid-column:span 4/span 4}.mx-auto{margin-left:auto;margin-right:auto}.my-1{margin-top:.25rem;margin-bottom:.25rem}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-6{margin-bottom:1.5rem}.ml-1{margin-left:.25rem}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.block{display:block}.flex{display:flex}.table{display:table}.grid{display:grid}.hidden{display:none}.aspect-square{aspect-ratio:1/1}.h-1\.5{height:.375rem}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-16{height:4rem}.h-2{height:.5rem}.h-2\.5{height:.625rem}.h-3{height:.75rem}.h-52{height:13rem}.h-9{height:2.25rem}.h-full{height:100%}.max-h-52{max-height:13rem}.max-h-72{max-height:18rem}.max-h-\[92vh\]{max-height:92vh}.min-h-\[44px\]{min-height:44px}.w-1\.5{width:.375rem}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-12{width:3rem}.w-14{width:3.5rem}.w-16{width:4rem}.w-24{width:6rem}.w-28{width:7rem}.w-32{width:8rem}.w-36{width:9rem}.w-40{width:10rem}.w-52{width:13rem}.w-9{width:2.25rem}.w-\[92vw\]{width:92vw}.w-full{width:100%}.min-w-0{min-width:0}.max-w-6xl{max-width:72rem}.max-w-\[290px\]{max-width:290px}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.max-w-xs{max-width:20rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.border-collapse{border-collapse:collapse}.-translate-x-1\/2{--tw-translate-x:-50%}.-rotate-90,.-translate-x-1\/2{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.-rotate-90{--tw-rotate:-90deg}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@keyframes pulse{50%{opacity:.5}}.animate-pulse{animation:pulse 2s cubic-bezier(.4,0,.6,1) infinite}.cursor-pointer{cursor:pointer}.select-none{-webkit-user-select:none;-moz-user-select:none;user-select:none}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-5{gap:1.25rem}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-3\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.875rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.875rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.self-start{align-self:flex-start}.overflow-visible{overflow:visible}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-xl{border-radius:.75rem}.rounded-t-3xl{border-top-left-radius:1.5rem;border-top-right-radius:1.5rem}.border{border-width:1px}.border-b{border-bottom-width:1px}.border-t{border-top-width:1px}.border-amber-400\/60{border-color:rgba(251,191,36,.6)}.border-amber-500\/30{border-color:rgba(245,158,11,.3)}.border-amber-500\/35{border-color:rgba(245,158,11,.35)}.border-amber-500\/40{border-color:rgba(245,158,11,.4)}.border-cyan-400{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.border-cyan-400\/50{border-color:rgba(34,211,238,.5)}.border-cyan-400\/60{border-color:rgba(34,211,238,.6)}.border-cyan-500\/20{border-color:rgba(6,182,212,.2)}.border-cyan-500\/25{border-color:rgba(6,182,212,.25)}.border-cyan-500\/30{border-color:rgba(6,182,212,.3)}.border-cyan-500\/35{border-color:rgba(6,182,212,.35)}.border-cyan-500\/40{border-color:rgba(6,182,212,.4)}.border-emerald-500\/30{border-color:rgba(16,185,129,.3)}.border-emerald-500\/35{border-color:rgba(16,185,129,.35)}.border-emerald-500\/40{border-color:rgba(16,185,129,.4)}.border-orange-500\/35{border-color:rgba(249,115,22,.35)}.border-red-400{--tw-border-opacity:1;border-color:rgb(248 113 113/var(--tw-border-opacity,1))}.border-red-400\/60{border-color:hsla(0,91%,71%,.6)}.border-red-500\/25{border-color:rgba(239,68,68,.25)}.border-red-500\/30{border-color:rgba(239,68,68,.3)}.border-red-500\/40{border-color:rgba(239,68,68,.4)}.border-slate-600{--tw-border-opacity:1;border-color:rgb(71 85 105/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-700\/60{border-color:rgba(51,65,85,.6)}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-slate-800\/80{border-color:rgba(30,41,59,.8)}.border-transparent{border-color:transparent}.border-violet-400{--tw-border-opacity:1;border-color:rgb(167 139 250/var(--tw-border-opacity,1))}.border-violet-500\/30{border-color:rgba(139,92,246,.3)}.border-violet-500\/35{border-color:rgba(139,92,246,.35)}.border-violet-500\/40{border-color:rgba(139,92,246,.4)}.bg-\[\#070b14\]{--tw-bg-opacity:1;background-color:rgb(7 11 20/var(--tw-bg-opacity,1))}.bg-\[\#070b14\]\/95{background-color:rgba(7,11,20,.95)}.bg-\[\#0d1526\]\/95{background-color:rgba(13,21,38,.95)}.bg-\[\#1a1408\]\/95{background-color:rgba(26,20,8,.95)}.bg-\[\#1f0d12\]\/95{background-color:rgba(31,13,18,.95)}.bg-amber-500{--tw-bg-opacity:1;background-color:rgb(245 158 11/var(--tw-bg-opacity,1))}.bg-amber-500\/10{background-color:rgba(245,158,11,.1)}.bg-amber-500\/15{background-color:rgba(245,158,11,.15)}.bg-black\/80{background-color:rgba(0,0,0,.8)}.bg-cyan-400{--tw-bg-opacity:1;background-color:rgb(34 211 238/var(--tw-bg-opacity,1))}.bg-cyan-500{--tw-bg-opacity:1;background-color:rgb(6 182 212/var(--tw-bg-opacity,1))}.bg-cyan-500\/10{background-color:rgba(6,182,212,.1)}.bg-cyan-500\/15{background-color:rgba(6,182,212,.15)}.bg-cyan-500\/20{background-color:rgba(6,182,212,.2)}.bg-emerald-500\/10{background-color:rgba(16,185,129,.1)}.bg-emerald-500\/15{background-color:rgba(16,185,129,.15)}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-orange-500\/10{background-color:rgba(249,115,22,.1)}.bg-orange-500\/15{background-color:rgba(249,115,22,.15)}.bg-red-500{--tw-bg-opacity:1;background-color:rgb(239 68 68/var(--tw-bg-opacity,1))}.bg-red-500\/15{background-color:rgba(239,68,68,.15)}.bg-red-500\/20{background-color:rgba(239,68,68,.2)}.bg-slate-700{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-800\/90{background-color:rgba(30,41,59,.9)}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-900\/65{background-color:rgba(15,23,42,.65)}.bg-slate-900\/70{background-color:rgba(15,23,42,.7)}.bg-slate-900\/90{background-color:rgba(15,23,42,.9)}.bg-transparent{background-color:transparent}.bg-violet-500\/10{background-color:rgba(139,92,246,.1)}.bg-violet-500\/15{background-color:rgba(139,92,246,.15)}.bg-violet-500\/20{background-color:rgba(139,92,246,.2)}.bg-gradient-to-br{background-image:linear-gradient(to bottom right,var(--tw-gradient-stops))}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-\[\#0d1526\]{--tw-gradient-from:#0d1526 var(--tw-gradient-from-position);--tw-gradient-to:rgba(13,21,38,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-cyan-400{--tw-gradient-from:#22d3ee var(--tw-gradient-from-position);--tw-gradient-to:rgba(34,211,238,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.from-emerald-500{--tw-gradient-from:#10b981 var(--tw-gradient-from-position);--tw-gradient-to:rgba(16,185,129,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.to-\[\#1e1038\]{--tw-gradient-to:#1e1038 var(--tw-gradient-to-position)}.to-cyan-500{--tw-gradient-to:#06b6d4 var(--tw-gradient-to-position)}.to-violet-600{--tw-gradient-to:#7c3aed var(--tw-gradient-to-position)}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem}.pb-2\.5,.py-2\.5{padding-bottom:.625rem}.pr-1{padding-right:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.text-center{text-align:center}.text-right{text-align:right}.font-sans{font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.italic{font-style:italic}.leading-none{line-height:1}.leading-relaxed{line-height:1.625}.leading-snug{line-height:1.375}.tracking-\[0\.18em\]{letter-spacing:.18em}.tracking-tight{letter-spacing:-.025em}.tracking-wider{letter-spacing:.05em}.tracking-widest{letter-spacing:.1em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-400{--tw-text-opacity:1;color:rgb(251 191 36/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250/var(--tw-text-opacity,1))}.text-cyan-300{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.text-cyan-300\/90{color:rgba(103,232,249,.9)}.text-cyan-400{--tw-text-opacity:1;color:rgb(34 211 238/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-400{--tw-text-opacity:1;color:rgb(52 211 153/var(--tw-text-opacity,1))}.text-orange-300{--tw-text-opacity:1;color:rgb(253 186 116/var(--tw-text-opacity,1))}.text-orange-400{--tw-text-opacity:1;color:rgb(251 146 60/var(--tw-text-opacity,1))}.text-red-300{--tw-text-opacity:1;color:rgb(252 165 165/var(--tw-text-opacity,1))}.text-red-400{--tw-text-opacity:1;color:rgb(248 113 113/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-950{--tw-text-opacity:1;color:rgb(2 6 23/var(--tw-text-opacity,1))}.text-violet-300{--tw-text-opacity:1;color:rgb(196 181 253/var(--tw-text-opacity,1))}.text-violet-400{--tw-text-opacity:1;color:rgb(167 139 250/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.line-through{text-decoration-line:line-through}.opacity-50{opacity:.5}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.opacity-80{opacity:.8}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-lg,.shadow-md{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-xl{--tw-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 8px 10px -6px rgba(0,0,0,.1);--tw-shadow-colored:0 20px 25px -5px var(--tw-shadow-color),0 8px 10px -6px var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-cyan-500\/20{--tw-shadow-color:rgba(6,182,212,.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-cyan-500\/25{--tw-shadow-color:rgba(6,182,212,.25);--tw-shadow:var(--tw-shadow-colored)}.shadow-cyan-500\/30{--tw-shadow-color:rgba(6,182,212,.3);--tw-shadow:var(--tw-shadow-colored)}.shadow-emerald-500\/20{--tw-shadow-color:rgba(16,185,129,.2);--tw-shadow:var(--tw-shadow-colored)}.shadow-violet-500\/30{--tw-shadow-color:rgba(139,92,246,.3);--tw-shadow:var(--tw-shadow-colored)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.blur{--tw-blur:blur(8px)}.blur,.drop-shadow{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.drop-shadow{--tw-drop-shadow:drop-shadow(0 1px 2px rgba(0,0,0,.1)) drop-shadow(0 1px 1px rgba(0,0,0,.06))}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-md{--tw-backdrop-blur:blur(12px)}.backdrop-blur-md,.backdrop-blur-sm{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.hover\:border-cyan-400\/50:hover{border-color:rgba(34,211,238,.5)}.hover\:border-cyan-400\/60:hover{border-color:rgba(34,211,238,.6)}.hover\:border-cyan-500\/40:hover{border-color:rgba(6,182,212,.4)}.hover\:border-emerald-400\/50:hover{border-color:rgba(52,211,153,.5)}.hover\:bg-amber-400:hover{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.hover\:bg-amber-500\/25:hover{background-color:rgba(245,158,11,.25)}.hover\:bg-cyan-400:hover{--tw-bg-opacity:1;background-color:rgb(34 211 238/var(--tw-bg-opacity,1))}.hover\:bg-cyan-500\/20:hover{background-color:rgba(6,182,212,.2)}.hover\:bg-cyan-500\/25:hover{background-color:rgba(6,182,212,.25)}.hover\:bg-cyan-500\/30:hover{background-color:rgba(6,182,212,.3)}.hover\:bg-red-400:hover{--tw-bg-opacity:1;background-color:rgb(248 113 113/var(--tw-bg-opacity,1))}.hover\:bg-red-500\/25:hover{background-color:rgba(239,68,68,.25)}.hover\:bg-slate-600:hover{--tw-bg-opacity:1;background-color:rgb(71 85 105/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-violet-500\/30:hover{background-color:rgba(139,92,246,.3)}.hover\:from-emerald-400:hover{--tw-gradient-from:#34d399 var(--tw-gradient-from-position);--tw-gradient-to:rgba(52,211,153,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.hover\:to-cyan-400:hover{--tw-gradient-to:#22d3ee var(--tw-gradient-to-position)}.hover\:text-cyan-200:hover{--tw-text-opacity:1;color:rgb(165 243 252/var(--tw-text-opacity,1))}.hover\:text-cyan-300:hover{--tw-text-opacity:1;color:rgb(103 232 249/var(--tw-text-opacity,1))}.hover\:text-red-400:hover{--tw-text-opacity:1;color:rgb(248 113 113/var(--tw-text-opacity,1))}.focus\:border-cyan-400:focus{--tw-border-opacity:1;border-color:rgb(34 211 238/var(--tw-border-opacity,1))}.focus\:outline-none:focus{outline:2px solid transparent;outline-offset:2px}.active\:scale-\[0\.99\]:active{--tw-scale-x:0.99;--tw-scale-y:0.99;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}@media (min-width:640px){.sm\:left-auto{left:auto}.sm\:right-4{right:1rem}.sm\:col-span-2{grid-column:span 2/span 2}.sm\:col-span-3{grid-column:span 3/span 3}.sm\:col-span-5{grid-column:span 5/span 5}.sm\:col-span-6{grid-column:span 6/span 6}.sm\:hidden{display:none}.sm\:h-20{height:5rem}.sm\:h-56{height:14rem}.sm\:w-20{width:5rem}.sm\:w-56{width:14rem}.sm\:w-auto{width:auto}.sm\:max-w-lg{max-width:32rem}.sm\:translate-x-0{--tw-translate-x:0px;transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.sm\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:flex-row{flex-direction:row}.sm\:items-center{align-items:center}.sm\:justify-start{justify-content:flex-start}.sm\:self-auto{align-self:auto}.sm\:rounded-2xl{border-radius:1rem}.sm\:p-4{padding:1rem}.sm\:p-5{padding:1.25rem}.sm\:p-6{padding:1.5rem}.sm\:px-5{padding-left:1.25rem;padding-right:1.25rem}.sm\:pt-6{padding-top:1.5rem}.sm\:text-2xl{font-size:1.5rem;line-height:2rem}.sm\:text-4xl{font-size:2.25rem;line-height:2.5rem}.sm\:text-5xl{font-size:3rem;line-height:1}.sm\:text-base{font-size:1rem;line-height:1.5rem}.sm\:text-lg{font-size:1.125rem;line-height:1.75rem}.sm\:text-sm{font-size:.875rem;line-height:1.25rem}.sm\:text-xl{font-size:1.25rem;line-height:1.75rem}}@media (min-width:768px){.md\:flex{display:flex}.md\:hidden{display:none}}@media (min-width:1024px){.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.lg\:flex-row{flex-direction:row}.lg\:items-center{align-items:center}}</style>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-
-  <!-- Toast Container -->
-  <div id="toast-container" class="fixed top-3 left-1/2 -translate-x-1/2 sm:left-auto sm:translate-x-0 sm:right-4 z-[60] flex flex-col gap-2 w-[92vw] max-w-xs pointer-events-none"></div>
-
-  <!-- Custom Confirm Modal -->
-  <div id="confirm-modal" class="fixed inset-0 z-[70] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-    <div class="sys-panel max-w-md w-full p-6 border-cyan-400/50">
-      <div class="flex items-center gap-2 text-cyan-400 font-bold text-xs font-mono-num tracking-widest uppercase mb-2">
-        <span>⚠</span> <span>THÔNG BÁO HỆ THỐNG</span>
-      </div>
-      <h3 id="confirm-title" class="text-lg font-bold text-white mb-2">Xác nhận thao tác</h3>
-      <p id="confirm-message" class="text-slate-300 text-sm mb-6 leading-relaxed"></p>
-      <div class="flex justify-end gap-3">
-        <button id="confirm-cancel" class="touch-btn px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-medium transition">Hủy bỏ</button>
-        <button id="confirm-ok" class="touch-btn px-5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-sm font-bold transition shadow-lg shadow-cyan-500/25">Xác nhận</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== QUEST TIMER MODAL / BOTTOM SHEET ==================== -->
-  <div id="timer-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm sm:p-4">
-    <div id="timer-modal-card" class="sys-panel w-full sm:max-w-lg max-h-[92vh] overflow-y-auto rounded-t-3xl sm:rounded-2xl p-5 sm:p-6 border-cyan-400/50 flex flex-col gap-4 safe-bottom">
-      <!-- Top Drag Handle (Mobile) & Header -->
-      <div class="w-12 h-1.5 rounded-full bg-slate-700 mx-auto sm:hidden"></div>
-      <div class="flex items-start justify-between gap-3">
-        <div>
-          <div id="tm-category" class="text-[11px] font-mono-num uppercase tracking-widest text-cyan-400 font-bold">NHIỆM VỤ HỆ THỐNG</div>
-          <h3 id="tm-title" class="text-lg sm:text-xl font-extrabold text-white mt-0.5 leading-snug">Tên nhiệm vụ</h3>
-          <p id="tm-subtitle" class="text-xs text-slate-400 mt-0.5"></p>
-        </div>
-        <button onclick="closeTimerModal()" class="touch-btn w-10 h-10 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 flex items-center justify-center text-lg shrink-0" aria-label="Đóng">
-          ✕
-        </button>
-      </div>
-
-      <!-- Circular SVG Progress Timer -->
-      <div class="flex flex-col items-center justify-center py-2">
-        <div class="relative w-52 h-52 sm:w-56 sm:h-56 flex items-center justify-center">
-          <svg class="w-full h-full -rotate-90" viewBox="0 0 220 220">
-            <circle cx="110" cy="110" r="96" fill="none" stroke="rgba(148, 163, 184, 0.14)" stroke-width="10" />
-            <circle id="tm-ring" cx="110" cy="110" r="96" fill="none" stroke="#00d4ff" stroke-width="10" stroke-linecap="round"
-              stroke-dasharray="603.18" stroke-dashoffset="0"
-              style="transition: stroke-dashoffset 0.35s linear, stroke 0.3s ease; filter: drop-shadow(0 0 8px rgba(0, 212, 255, 0.65));" />
+  <div class="app-shell">
+    <!-- ==================== HEADER ==================== -->
+    <header class="app-header">
+      <div class="header-left">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
+            <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z" />
           </svg>
-          <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
-            <span id="tm-mode-badge" class="text-[10px] font-mono-num uppercase tracking-widest px-2 py-0.5 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 mb-1.5">
-              ĐẾM NGƯỢC
-            </span>
-            <div id="tm-display" class="font-mono-num text-4xl sm:text-5xl font-extrabold text-white tracking-tight sys-glow-text">
-              00:00
-            </div>
-            <div id="tm-reward-info" class="text-xs font-mono-num text-cyan-300/90 mt-1.5">+50 EXP</div>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">IELTS Reading Practice</h1>
+          <p class="brand-subtitle">Luyện đọc học thuật chuyên sâu • Academic Module</p>
+        </div>
+      </div>
+
+      <div class="header-right">
+        <div class="select-wrap">
+          <label for="unit-select" class="sr-only">Chọn Unit</label>
+          <select id="unit-select" class="header-select" aria-label="Chọn Unit">
+            <option value="unit1" selected>Unit 1: Urbanization & Architecture</option>
+            <option value="unit2">Unit 2: Marine Ecology & Climate</option>
+            <option value="unit3">Unit 3: Cognitive Psychology</option>
+          </select>
+        </div>
+
+        <div class="select-wrap">
+          <label for="activity-select" class="sr-only">Chọn bài đọc</label>
+          <select id="activity-select" class="header-select" aria-label="Chọn bài tập">
+            <option value="p1" selected>Passage 1: Vertical Forests in Modern Cities</option>
+            <option value="p2">Passage 2: The History of Urban Transit</option>
+            <option value="p3">Passage 3: Sustainable Materials</option>
+          </select>
+        </div>
+
+        <button type="button" id="btn-theory" class="btn-theory">
+          <span aria-hidden="true">📘</span>
+          <span>Lý thuyết & Tips</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- ==================== CONTROL BAR ==================== -->
+    <section class="control-bar" aria-label="Thanh điều khiển làm bài">
+      <div class="control-left">
+        <div class="stat-pill">
+          <span class="stat-label">Đã làm:</span>
+          <strong id="stat-done">3/13</strong>
+        </div>
+
+        <div class="stat-pill stat-pill-correct">
+          <span class="stat-label">Đúng:</span>
+          <strong id="stat-correct">2</strong>
+        </div>
+
+        <div class="timer-group">
+          <span class="timer-icon" aria-hidden="true">⏱</span>
+          <span id="timer-display" class="timer-display">20:00</span>
+          <button type="button" id="btn-pause-timer" class="btn-icon-text" title="Tạm dừng / Tiếp tục đồng hồ">
+            Tạm dừng
+          </button>
+        </div>
+
+        <div class="font-controls" role="group" aria-label="Chỉnh cỡ chữ bài đọc">
+          <button type="button" id="btn-font-dec" class="btn-font" title="Giảm cỡ chữ">A-</button>
+          <button type="button" id="btn-font-inc" class="btn-font" title="Tăng cỡ chữ">A+</button>
+        </div>
+      </div>
+
+      <div class="control-right">
+        <div class="mode-toggle" role="group" aria-label="Chế độ làm bài">
+          <button type="button" id="mode-practice" class="mode-btn active" aria-pressed="true">
+            Luyện tập (Chấm ngay)
+          </button>
+          <button type="button" id="mode-exam" class="mode-btn" aria-pressed="false">
+            Thi thử (Nộp cuối giờ)
+          </button>
+        </div>
+
+        <button type="button" id="btn-submit" class="btn-primary">
+          Nộp bài
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== FILTER BAR ==================== -->
+    <section class="filter-bar" aria-label="Bộ lọc và tiện ích">
+      <div class="filter-left" role="group" aria-label="Lọc câu hỏi">
+        <button type="button" class="filter-btn active" data-filter="all">Tất cả</button>
+        <button type="button" class="filter-btn" data-filter="unanswered">Chưa làm</button>
+        <button type="button" class="filter-btn" data-filter="wrong">Làm sai</button>
+        <button type="button" class="filter-btn" data-filter="flagged">Đánh dấu ⭐</button>
+      </div>
+
+      <div class="filter-right">
+        <button type="button" id="btn-clear-hl" class="btn-ghost">
+          Xóa Highlight
+        </button>
+        <button type="button" id="btn-reset" class="btn-danger-outline">
+          Làm lại từ đầu
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== MAIN SPLIT WORKSPACE ==================== -->
+    <main class="workspace" id="workspace">
+      <!-- CỘT TRÁI: BÀI ĐỌC -->
+      <article id="passage-pane" class="pane passage-pane" aria-label="Nội dung bài đọc">
+        <div class="pane-card passage-card">
+          <div class="passage-meta">READING PASSAGE 1 • ACADEMIC</div>
+          <h2 id="passage-title" class="passage-title">
+            Vertical Forests: Reimagining Urban Architecture
+          </h2>
+
+          <div id="passage-content" class="passage-content">
+            <p>
+              <strong>A.</strong> As global urban populations continue to expand rapidly, city planners face the dual challenge of accommodating more residents while mitigating the urban heat island effect. Traditional horizontal parks require vast tracts of land that are increasingly scarce and expensive in dense metropolitan centers. In response, architects have begun looking skyward, integrating dense ecosystems directly into the facades of high-rise residential towers.
+            </p>
+            <p>
+              <strong>B.</strong> One of the most celebrated pioneers of this movement is Milan’s <em>Bosco Verticale</em>, designed by Stefano Boeri Architetti and completed in 2014.
+              <span class="ev active-evidence" data-ev="q1">The twin residential towers host approximately 800 trees and more than 15,000 perennials and ground-covering plants across their staggered concrete balconies.</span>
+              According to structural engineers involved in the project, <span class="user-highlight">the vegetation absorbs roughly 30 metric tons of carbon dioxide annually</span> while producing oxygen and filtering fine dust particles from surrounding traffic.
+            </p>
+            <p>
+              <strong>C.</strong> However, sustaining a forest hundreds of feet above street level is far from effortless.
+              <span class="ev" data-ev="q2">Botanists had to conduct wind-tunnel tests for over two years to select tree species capable of surviving high-altitude gusts without toppling.</span>
+              In addition, specialized irrigation networks recycle greywater from the building’s apartments, delivering precise amounts of moisture to each planter box. A dedicated team of arborists known as the "Flying Gardeners" descends the facade by rope twice a year to prune branches and inspect anchor cables.
+            </p>
+            <p>
+              <strong>D.</strong> Critics argue that vertical forests remain a luxury symbol rather than a scalable solution for affordable housing.
+              <span class="ev" data-ev="q3">Reinforced concrete slabs required to bear the immense weight of soil, water, and mature roots significantly increase construction costs—often by 10 to 15 percent compared to conventional glass towers.</span>
+              Nevertheless, proponents maintain that as prefabricated modular planters become standardized, the technology will eventually become financially viable for public housing initiatives worldwide.
+            </p>
           </div>
         </div>
+      </article>
 
-        <!-- Quick Presets (Only shown for non-timed quests) -->
-        <div id="tm-presets" class="hidden items-center justify-center gap-2 mt-2 flex-wrap">
-          <span class="text-xs text-slate-400">Hẹn giờ nhanh:</span>
-          <button onclick="setQuickCountdown(5)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 text-xs font-mono-num text-cyan-300">5p</button>
-          <button onclick="setQuickCountdown(15)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 text-xs font-mono-num text-cyan-300">15p</button>
-          <button onclick="setQuickCountdown(30)" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500/20 border border-slate-700 text-xs font-mono-num text-cyan-300">30p</button>
+      <!-- THANH KÉO RESIZER -->
+      <div id="resizer" class="resizer" role="separator" aria-orientation="vertical" aria-label="Kéo để thay đổi kích thước cột" tabindex="0">
+        <div class="resizer-handle"></div>
+      </div>
+
+      <!-- CỘT PHẢI: CÂU HỎI -->
+      <section id="questions-pane" class="pane questions-pane" aria-label="Danh sách câu hỏi">
+        <div id="questions-container" class="questions-container">
+
+          <!-- NHÓM CÂU HỎI 1: TRUE / FALSE / NOT GIVEN -->
+          <div class="q-group">
+            <div class="q-group-banner">
+              <h3 class="q-group-title">Questions 1–2: True / False / Not Given</h3>
+              <p class="q-group-desc">
+                Do the following statements agree with the information given in the Reading Passage?
+              </p>
+            </div>
+
+            <!-- Câu 1: Minh họa trạng thái ĐÚNG + có nút Xem dẫn chứng -->
+            <div class="q-card is-correct" data-qid="1">
+              <div class="q-card-header">
+                <div class="q-title-wrap">
+                  <span class="q-num">1</span>
+                  <span class="q-statement">
+                    The Bosco Verticale buildings contain over 15,000 perennials and ground-covering plants in addition to trees.
+                  </span>
+                </div>
+                <div class="q-actions">
+                  <button type="button" class="btn-hint" title="Xem gợi ý">💡 Gợi ý</button>
+                  <button type="button" class="btn-flag" title="Đánh dấu câu này">☆ Đánh dấu</button>
+                </div>
+              </div>
+
+              <div class="q-options q-options-inline">
+                <label class="q-option selected">
+                  <input type="radio" name="q1" value="TRUE" checked />
+                  <span>TRUE</span>
+                </label>
+                <label class="q-option">
+                  <input type="radio" name="q1" value="FALSE" />
+                  <span>FALSE</span>
+                </label>
+                <label class="q-option">
+                  <input type="radio" name="q1" value="NOT GIVEN" />
+                  <span>NOT GIVEN</span>
+                </label>
+              </div>
+
+              <div class="q-feedback feedback-correct">
+                <div class="feedback-top">
+                  <span class="feedback-badge">✓ Chính xác • Đáp án: TRUE</span>
+                  <button type="button" class="btn-locate-ev" data-ev="q1">🔍 Xem dẫn chứng</button>
+                </div>
+                <p class="feedback-explain">
+                  Đoạn B nêu rõ tòa tháp đôi có khoảng 800 cây lớn và <strong>hơn 15.000 cây lâu năm và cây phủ nền</strong> ("more than 15,000 perennials and ground-covering plants").
+                </p>
+              </div>
+            </div>
+
+            <!-- Câu 2: Minh họa trạng thái SAI + ĐANG CẮM CỜ -->
+            <div class="q-card is-wrong" data-qid="2">
+              <div class="q-card-header">
+                <div class="q-title-wrap">
+                  <span class="q-num">2</span>
+                  <span class="q-statement">
+                    The tree species for the towers were chosen without any prior aerodynamic testing.
+                  </span>
+                </div>
+                <div class="q-actions">
+                  <button type="button" class="btn-hint" title="Xem gợi ý">💡 Gợi ý</button>
+                  <button type="button" class="btn-flag flagged" title="Bỏ đánh dấu">★ Đã đánh dấu</button>
+                </div>
+              </div>
+
+              <div class="q-options q-options-inline">
+                <label class="q-option selected">
+                  <input type="radio" name="q2" value="TRUE" checked />
+                  <span>TRUE</span>
+                </label>
+                <label class="q-option">
+                  <input type="radio" name="q2" value="FALSE" />
+                  <span>FALSE</span>
+                </label>
+                <label class="q-option">
+                  <input type="radio" name="q2" value="NOT GIVEN" />
+                  <span>NOT GIVEN</span>
+                </label>
+              </div>
+
+              <div class="q-feedback feedback-wrong">
+                <div class="feedback-top">
+                  <span class="feedback-badge">✕ Chưa chính xác • Đáp án đúng: FALSE</span>
+                  <button type="button" class="btn-locate-ev" data-ev="q2">🔍 Xem dẫn chứng</button>
+                </div>
+                <p class="feedback-explain">
+                  Đoạn C cho biết các nhà thực vật học đã phải thử nghiệm trong hầm gió (<em>wind-tunnel tests</em>) suốt hơn hai năm để chọn loài cây chịu gió lớn.
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <!-- NHÓM CÂU HỎI 2: SUMMARY COMPLETION + WORD BANK -->
+          <div class="q-group">
+            <div class="q-group-banner">
+              <h3 class="q-group-title">Questions 3–4: Summary Completion</h3>
+              <p class="q-group-desc">
+                Choose the correct word from the Word Bank below or type <strong>ONE WORD ONLY</strong>.
+              </p>
+            </div>
+
+            <div class="word-bank">
+              <div class="word-bank-title">Word Bank</div>
+              <div class="word-bank-list">
+                <span class="wb-chip"><strong>A.</strong> greywater</span>
+                <span class="wb-chip"><strong>B.</strong> reinforced</span>
+                <span class="wb-chip"><strong>C.</strong> glass</span>
+                <span class="wb-chip"><strong>D.</strong> arborists</span>
+                <span class="wb-chip"><strong>E.</strong> modular</span>
+              </div>
+            </div>
+
+            <!-- Câu 3: Dropdown + đang mở Hint -->
+            <div class="q-card" data-qid="3">
+              <div class="q-card-header">
+                <div class="q-title-wrap">
+                  <span class="q-num">3</span>
+                  <span class="q-statement">
+                    Critics note that using <span class="blank-slot">_____</span> concrete slabs raises building expenses by up to 15%.
+                  </span>
+                </div>
+                <div class="q-actions">
+                  <button type="button" class="btn-hint active" title="Ẩn gợi ý">💡 Gợi ý</button>
+                  <button type="button" class="btn-flag" title="Đánh dấu câu này">☆ Đánh dấu</button>
+                </div>
+              </div>
+
+              <div class="q-hint-box">
+                <strong>Gợi ý:</strong> Tìm từ khóa <em>"10 to 15 percent"</em> ở đoạn D và xem tính từ đứng ngay trước cụm <em>"concrete slabs"</em>.
+              </div>
+
+              <div class="q-input-row">
+                <select class="q-select" aria-label="Chọn đáp án câu 3">
+                  <option value="">-- Chọn đáp án --</option>
+                  <option value="A">A. greywater</option>
+                  <option value="B">B. reinforced</option>
+                  <option value="C">C. glass</option>
+                  <option value="D">D. arborists</option>
+                  <option value="E">E. modular</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Câu 4: Ô nhập liệu text -->
+            <div class="q-card" data-qid="4">
+              <div class="q-card-header">
+                <div class="q-title-wrap">
+                  <span class="q-num">4</span>
+                  <span class="q-statement">
+                    Specialized teams called the "Flying Gardeners" inspect anchor cables and prune branches twice a year. They are professional <span class="blank-slot">_____</span>.
+                  </span>
+                </div>
+                <div class="q-actions">
+                  <button type="button" class="btn-hint" title="Xem gợi ý">💡 Gợi ý</button>
+                  <button type="button" class="btn-flag" title="Đánh dấu câu này">☆ Đánh dấu</button>
+                </div>
+              </div>
+
+              <div class="q-input-row">
+                <input type="text" class="q-input" placeholder="Nhập đáp án (1 từ)..." autocomplete="off" />
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== QUESTION PALETTE (DÍNH ĐÁY) ==================== -->
+    <footer class="palette-bar" aria-label="Bảng điều hướng câu hỏi">
+      <div class="palette-label">Câu hỏi:</div>
+      <div id="question-palette" class="question-palette">
+        <button type="button" class="palette-item correct active" data-qid="1" title="Câu 1: Đúng">1</button>
+        <button type="button" class="palette-item wrong flagged" data-qid="2" title="Câu 2: Sai • Đã đánh dấu">2</button>
+        <button type="button" class="palette-item answered" data-qid="3" title="Câu 3: Đã trả lời">3</button>
+        <button type="button" class="palette-item" data-qid="4" title="Câu 4: Chưa làm">4</button>
+        <button type="button" class="palette-item" data-qid="5" title="Câu 5: Chưa làm">5</button>
+        <button type="button" class="palette-item" data-qid="6" title="Câu 6: Chưa làm">6</button>
+        <button type="button" class="palette-item" data-qid="7" title="Câu 7: Chưa làm">7</button>
+        <button type="button" class="palette-item" data-qid="8" title="Câu 8: Chưa làm">8</button>
+        <button type="button" class="palette-item" data-qid="9" title="Câu 9: Chưa làm">9</button>
+        <button type="button" class="palette-item" data-qid="10" title="Câu 10: Chưa làm">10</button>
+        <button type="button" class="palette-item" data-qid="11" title="Câu 11: Chưa làm">11</button>
+        <button type="button" class="palette-item" data-qid="12" title="Câu 12: Chưa làm">12</button>
+        <button type="button" class="palette-item" data-qid="13" title="Câu 13: Chưa làm">13</button>
+      </div>
+      <div class="palette-legend">
+        <span class="legend-item"><i class="dot dot-answered"></i>Đã làm</span>
+        <span class="legend-item"><i class="dot dot-correct"></i>Đúng</span>
+        <span class="legend-item"><i class="dot dot-wrong"></i>Sai</span>
+        <span class="legend-item"><i class="dot dot-flagged"></i>Cắm cờ</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- ==================== MODAL LÝ THUYẾT & TIPS ==================== -->
+  <div id="theory-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="theory-modal-title" hidden>
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <span class="modal-kicker">CHIẾN THUẬT & TIPS</span>
+          <h2 id="theory-modal-title" class="modal-title">Unit 1: Skimming, Scanning & True/False/Not Given</h2>
+        </div>
+        <button type="button" id="btn-close-theory" class="modal-close" aria-label="Đóng cửa sổ">&times;</button>
+      </div>
+
+      <div id="theory-content" class="modal-body">
+        <div class="theory-section">
+          <h4>1. Phân biệt nhanh FALSE và NOT GIVEN</h4>
+          <ul>
+            <li><strong>FALSE:</strong> Thông tin trong bài đọc <em>mâu thuẫn trực tiếp</em> với mệnh đề câu hỏi (ví dụ: câu hỏi nói "without testing", bài đọc nói "conducted tests for over two years").</li>
+            <li><strong>NOT GIVEN:</strong> Bài đọc không nhắc tới hoặc không đủ dữ kiện để kết luận đúng hay sai. Tuyệt đối không dùng kiến thức nền để suy đoán.</li>
+          </ul>
+        </div>
+        <div class="theory-section">
+          <h4>2. Mẹo xử lý từ khóa (Keywords)</h4>
+          <ul>
+            <li>Ưu tiên scan các từ khóa khó bị paraphrase: <strong>tên riêng, năm, con số, phần trăm, thuật ngữ chuyên ngành</strong>.</li>
+            <li>Chú ý các từ giới hạn tuyệt đối như <em>only, all, never, always, exclusively</em> — đây thường là bẫy biến mệnh đề thành FALSE.</li>
+          </ul>
         </div>
       </div>
 
-      <!-- Alarm Ringing Banner -->
-      <div id="tm-alarm-banner" class="hidden p-3.5 rounded-xl bg-red-500/20 border border-red-400 text-center space-y-2">
-        <div class="text-sm font-mono-num font-extrabold text-red-300 tracking-wider animate-pulse">🔔 ĐÃ HẾT GIỜ THỰC HIỆN NHIỆM VỤ!</div>
-        <button onclick="stopAlarmSound()" class="touch-btn w-full rounded-xl bg-red-500 hover:bg-red-400 text-white font-bold text-sm transition">
-          🔇 Tắt chuông báo
-        </button>
-      </div>
-
-      <!-- Primary Timer Controls -->
-      <div class="grid grid-cols-3 gap-2.5">
-        <button id="tm-start-btn" onclick="toggleModalTimer()" class="touch-btn col-span-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2">
-          <span>▶</span> <span>Bắt đầu</span>
-        </button>
-        <button onclick="resetModalTimer()" class="touch-btn rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-bold text-sm transition flex items-center justify-center gap-1">
-          <span>↺</span> <span>Đặt lại</span>
-        </button>
-      </div>
-
-      <!-- Gym Exercises Sub-checklist (Only shown when quest is a Gym Session) -->
-      <div id="tm-gym-section" class="hidden space-y-2.5 pt-2 border-t border-slate-800">
-        <div class="flex items-center justify-between">
-          <span class="text-xs font-mono-num uppercase tracking-wider text-red-400 font-bold">Danh sách động tác trong buổi</span>
-          <span id="tm-gym-progress" class="text-xs font-mono-num text-slate-400">0/0 bài</span>
-        </div>
-        <div id="tm-gym-list" class="space-y-2 max-h-52 overflow-y-auto pr-1"></div>
-      </div>
-
-      <!-- Footer Actions: Test Alarm + Complete & Claim -->
-      <div class="flex flex-col sm:flex-row gap-2.5 pt-2 border-t border-slate-800">
-        <button onclick="testAlarmSound()" class="touch-btn sm:w-auto px-4 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-300 text-xs font-semibold transition flex items-center justify-center gap-1.5">
-          <span>🔔</span> Test chuông
-        </button>
-        <button id="tm-complete-btn" onclick="completeQuestFromModal()" class="touch-btn flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20">
-          ✓ Hoàn thành & Nhận thưởng
-        </button>
+      <div class="modal-footer">
+        <button type="button" class="btn-primary" id="btn-close-theory-footer">Đã hiểu, quay lại làm bài</button>
       </div>
     </div>
   </div>
 
-  <!-- ==================== TOP NAVIGATION HEADER ==================== -->
-  <header class="sticky top-0 z-40 border-b border-cyan-500/20 bg-[#070b14]/92 backdrop-blur-md">
-    <div class="max-w-6xl mx-auto px-3.5 sm:px-5 py-2.5 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-400 to-violet-600 flex items-center justify-center font-mono-num font-extrabold text-slate-950 shadow-lg shadow-cyan-500/30 shrink-0">
-          S
-        </div>
-        <div>
-          <div class="text-xs font-mono-num tracking-[0.18em] text-cyan-400 uppercase font-bold">SYSTEM OS</div>
-        
-        </div>
-      </div>
-
-      <!-- Desktop Navigation -->
-      <nav class="hidden md:flex items-center gap-2">
-        <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn active touch-btn px-4 rounded-xl border border-transparent text-sm font-semibold text-slate-300 hover:text-cyan-300 transition flex items-center gap-2">
-          <span>📊</span> Chỉ Số
-        </button>
-        <button onclick="switchTab('quests')" data-tab="quests" class="nav-btn touch-btn px-4 rounded-xl border border-transparent text-sm font-semibold text-slate-300 hover:text-cyan-300 transition flex items-center gap-2">
-          <span>⚔️</span> Nhiệm Vụ
-        </button>
-        <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn touch-btn px-4 rounded-xl border border-transparent text-sm font-semibold text-slate-300 hover:text-cyan-300 transition flex items-center gap-2">
-          <span>📑</span> Cài Đặt
-        </button>
-        <button onclick="switchTab('shop')" data-tab="shop" class="nav-btn touch-btn px-4 rounded-xl border border-transparent text-sm font-semibold text-slate-300 hover:text-cyan-300 transition flex items-center gap-2">
-          <span>🪙</span> Cửa Hàng
-        </button>
-      </nav>
-
-      <!-- Quick Gold & Streak -->
-      <div class="flex items-center gap-2">
-        <div class="px-2.5 py-1.5 rounded-full bg-amber-500/10 border border-amber-500/35 flex items-center gap-1 text-amber-400 font-mono-num text-xs font-bold">
-          <span>🪙</span> <span id="header-gold">0</span>
-        </div>
-        <div class="px-2.5 py-1.5 rounded-full bg-orange-500/10 border border-orange-500/35 flex items-center gap-1 text-orange-400 font-mono-num text-xs font-bold">
-          <span>🔥</span> <span id="header-streak">0</span>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- ==================== MAIN CONTENT ==================== -->
-  <main class="max-w-6xl mx-auto px-3.5 sm:px-5 pt-4 sm:pt-6">
-
-    <!-- TAB 1: DASHBOARD -->
-    <section id="tab-dashboard" class="tab-section space-y-5">
-      <div class="sys-panel p-4 sm:p-6">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
-          <!-- Rank & Identity -->
-          <div class="flex items-center gap-4">
-            <div class="rank-badge w-16 h-16 sm:w-20 sm:h-20 rounded-2xl flex flex-col items-center justify-center shrink-0">
-              <span class="text-[10px] font-mono-num text-cyan-300 tracking-widest uppercase">RANK</span>
-              <span id="dash-rank" class="text-3xl sm:text-4xl font-mono-num font-extrabold text-white sys-glow-text">E</span>
-            </div>
-            <div class="min-w-0 flex-1 space-y-1.5">
-              <div class="flex items-center gap-2 flex-wrap">
-                <input id="player-name-input" type="text" value="Hunter" onchange="updatePlayerName(this.value)"
-                  class="bg-transparent border-b border-transparent hover:border-cyan-500/40 focus:border-cyan-400 focus:outline-none text-lg sm:text-2xl font-extrabold text-white tracking-tight w-36 sm:w-56" />
-                <span class="text-xs px-2.5 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/35 text-cyan-300 font-mono-num font-bold">
-                  LV. <span id="dash-level">1</span>
-                </span>
-              </div>
-              <div class="flex items-center gap-2.5 flex-wrap text-xs text-slate-400">
-                <span class="text-orange-400 font-medium">
-                  🔥 <strong id="dash-streak" class="font-mono-num">0</strong> ngày
-                  <span id="dash-streak-bonus" class="ml-1 text-[11px] bg-orange-500/15 px-1.5 py-0.5 rounded text-orange-300 font-mono-num">+0% EXP</span>
-                </span>
-                <span class="text-slate-600">|</span>
-                <span>EXP: <strong id="dash-total-exp" class="font-mono-num text-cyan-300">0</strong></span>
-              </div>
-            </div>
-          </div>
-
-          <!-- EXP / HP / MP Bars -->
-          <div class="flex-1 max-w-xl space-y-3">
-            <div>
-              <div class="flex justify-between text-xs font-mono-num mb-1">
-                <span class="text-cyan-300 font-bold">KINH NGHIỆM (EXP)</span>
-                <span class="text-slate-300"><span id="dash-exp-cur">0</span> / <span id="dash-exp-next">100</span> (<span id="dash-exp-pct">0</span>%)</span>
-              </div>
-              <div class="bar-track h-3">
-                <div id="dash-exp-bar" class="bar-fill bar-exp h-full" style="width: 0%"></div>
-              </div>
-            </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <div class="flex justify-between text-[11px] font-mono-num mb-1">
-                  <span class="text-red-400 font-bold">❤️ HP</span>
-                  <span class="text-slate-300"><span id="dash-hp">100</span>/100</span>
-                </div>
-                <div class="bar-track h-2.5">
-                  <div id="dash-hp-bar" class="bar-fill bar-hp h-full" style="width: 100%"></div>
-                </div>
-              </div>
-              <div>
-                <div class="flex justify-between text-[11px] font-mono-num mb-1">
-                  <span class="text-blue-400 font-bold">⚡ MP</span>
-                  <span class="text-slate-300"><span id="dash-mp">100</span>/100</span>
-                </div>
-                <div class="bar-track h-2.5">
-                  <div id="dash-mp-bar" class="bar-fill bar-mp h-full" style="width: 100%"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Radar + 6 Core Stats -->
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="sys-panel p-4 sm:p-5 lg:col-span-5 flex flex-col items-center justify-between">
-          <div class="w-full flex items-center justify-between mb-2">
-            <h2 class="text-xs sm:text-sm font-mono-num uppercase tracking-wider text-cyan-400 font-bold">Biểu Đồ Chỉ Số</h2>
-            <span class="text-xs text-slate-400" id="radar-subtitle">5 Chỉ số đang mở</span>
-          </div>
-          <div id="radar-container" class="w-full max-w-[290px] aspect-square flex items-center justify-center my-1"></div>
-          <div class="w-full pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
-            <span>Tiến độ hôm nay:</span>
-            <span class="font-mono-num font-bold text-cyan-300" id="dash-today-summary">0% hoàn thành</span>
-          </div>
-        </div>
-
-        <div class="lg:col-span-7 space-y-3.5">
-          <div class="flex items-center justify-between">
-            <h2 class="text-xs sm:text-sm font-mono-num uppercase tracking-wider text-cyan-400 font-bold">6 Chỉ Số Cốt Lõi</h2>
-            <button onclick="switchTab('quests')" class="text-xs text-cyan-300 hover:text-cyan-200 font-semibold py-1">
-              Làm nhiệm vụ ngay →
-            </button>
-          </div>
-          <div id="stats-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 2: QUESTS -->
-    <section id="tab-quests" class="tab-section hidden space-y-4">
-      <div class="sys-panel p-4 sm:p-5 space-y-3.5">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-              <span>⚔️</span> Bảng Nhiệm Vụ
-            </h2>
-            <p id="quest-day-meta" class="text-xs text-cyan-300/90 mt-0.5"></p>
-          </div>
-
-          <!-- Low-Energy Mode Toggle -->
-          <label class="touch-btn flex items-center justify-between sm:justify-start gap-3 px-3.5 py-2 rounded-xl bg-violet-500/10 border border-violet-500/35 cursor-pointer select-none">
-            <div>
-              <div class="text-xs font-bold text-violet-300">Chế độ Ngày Kiệt Sức</div>
-              <div class="text-[11px] text-slate-400">Giảm tối thiểu thời lượng để giữ Streak</div>
-            </div>
-            <input type="checkbox" id="low-energy-toggle" onchange="toggleLowEnergy(this.checked)" class="sys-check" />
-          </label>
-        </div>
-
-        <!-- Day of Week Selector -->
-        <div id="day-selector" class="grid grid-cols-7 gap-1.5"></div>
-        <div class="text-[11px] text-slate-400 flex items-center gap-1.5">
-          <span>💡</span> <span>Bấm trực tiếp vào bất kỳ thẻ nhiệm vụ nào để mở <strong>Đồng hồ đếm ngược & chuông báo</strong>.</span>
-        </div>
-      </div>
-
-      <!-- Quests List Grid -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <!-- 1. GYM SESSION (STR) -->
-        <div class="sys-panel p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <div>
-              <div class="text-[11px] font-mono-num text-red-400 font-bold tracking-wider uppercase">THỂ LỰC • STR</div>
-              <h3 class="text-base font-bold text-white">Buổi Tập Gym Hôm Nay</h3>
-            </div>
-            <span id="quest-gym-badge" class="text-xs font-mono-num px-2.5 py-1 rounded-full bg-red-500/15 text-red-300 border border-red-500/30"></span>
-          </div>
-          <div id="quest-gym-card-container"></div>
-        </div>
-
-        <!-- 2. STUDY (INT) -->
-        <div class="sys-panel p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <div>
-              <div class="text-[11px] font-mono-num text-cyan-400 font-bold tracking-wider uppercase">TRÍ TUỆ • INT</div>
-              <h3 class="text-base font-bold text-white">Nhiệm Vụ Học Tập</h3>
-            </div>
-            <span id="quest-study-badge" class="text-xs font-mono-num px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30"></span>
-          </div>
-          <div id="quest-study-list" class="space-y-2.5"></div>
-        </div>
-
-        <!-- 3. MIND & RELAX (WIL + MP) -->
-        <div class="sys-panel p-4 sm:p-5 space-y-3">
-          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-            <div>
-              <div class="text-[11px] font-mono-num text-violet-400 font-bold tracking-wider uppercase">Ý CHÍ • WIL & HỒI MP</div>
-              <h3 class="text-base font-bold text-white">Tu Tâm & Thư Giãn</h3>
-            </div>
-            <span class="text-xs font-mono-num px-2.5 py-1 rounded-full bg-violet-500/15 text-violet-300 border border-violet-500/30">+MP</span>
-          </div>
-          <div id="quest-mind-list" class="space-y-2.5"></div>
-        </div>
-
-        <!-- 4. VIT & SIDE QUESTS -->
-        <div class="space-y-4">
-          <div class="sys-panel p-4 sm:p-5 space-y-3">
-            <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
-              <div>
-                <div class="text-[11px] font-mono-num text-emerald-400 font-bold tracking-wider uppercase">SINH LỰC • VIT & HỒI HP</div>
-                <h3 class="text-base font-bold text-white">Phục Hồi Cơ Thể</h3>
-              </div>
-              <span class="text-xs font-mono-num px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">+25 HP</span>
-            </div>
-            <div id="quest-vit-container"></div>
-          </div>
-
-          <div class="sys-panel p-4 sm:p-5 space-y-3.5">
-            <div class="border-b border-slate-800 pb-2.5">
-              <div class="text-[11px] font-mono-num text-amber-400 font-bold tracking-wider uppercase">PHÁT SINH • SIDE QUEST</div>
-              <h3 class="text-base font-bold text-white">Nhiệm Vụ Phụ</h3>
-            </div>
-            <form onsubmit="addSideQuest(event)" class="grid grid-cols-12 gap-2">
-              <input id="sq-title" type="text" required placeholder="Tên việc (VD: Dọn phòng...)"
-                class="col-span-12 sm:col-span-5 min-h-[44px] bg-slate-900/90 border border-slate-700 rounded-xl px-3 text-sm text-white focus:border-cyan-400 focus:outline-none" />
-              <select id="sq-stat" class="col-span-4 sm:col-span-3 min-h-[44px] bg-slate-900/90 border border-slate-700 rounded-xl px-2 text-xs text-slate-200 focus:border-cyan-400 focus:outline-none">
-                <option value="STR">STR</option>
-                <option value="INT">INT</option>
-                <option value="WIL" selected>WIL</option>
-                <option value="CHA">CHA</option>
-                <option value="VIT">VIT</option>
-              </select>
-              <input id="sq-mins" type="number" min="0" max="240" placeholder="Phút (0)"
-                class="col-span-4 sm:col-span-2 min-h-[44px] bg-slate-900/90 border border-slate-700 rounded-xl px-2 text-xs font-mono-num text-white focus:border-cyan-400 focus:outline-none" />
-              <button type="submit" class="col-span-4 sm:col-span-2 min-h-[44px] bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold rounded-xl text-xs transition">
-                + Thêm
-              </button>
-            </form>
-            <div id="quest-side-list" class="space-y-2"></div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 3: SETTINGS (EXCEL TABLES) -->
-    <section id="tab-settings" class="tab-section hidden space-y-5">
-      <!-- Table 1: Weekly Schedule -->
-      <div class="sys-panel p-4 sm:p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">1. Lịch Học & Tập Theo Tuần (T2 → CN)</h2>
-            <p class="text-xs text-slate-400">Hệ thống tự động chia nhiệm vụ Học & Gym dựa vào bảng này.</p>
-          </div>
-          <span class="text-[11px] text-cyan-300 sm:hidden">← Vuốt ngang bảng để xem hết →</span>
-        </div>
-        <div class="excel-scroll">
-          <table class="excel-table">
-            <thead>
-              <tr>
-                <th class="w-16 text-center">Thứ</th>
-                <th>Chế độ học & Thời gian rảnh</th>
-                <th>Khung giờ rảnh</th>
-                <th>Lịch Gym (PPL)</th>
-              </tr>
-            </thead>
-            <tbody id="excel-schedule-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Table 2: Gym Session Durations + Exercises -->
-      <div class="sys-panel p-4 sm:p-5 space-y-4">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">2. Bài Tập Gym & Thời Lượng Buổi Tập</h2>
-            <p class="text-xs text-slate-400">Nhập tổng thời lượng cho từng buổi (đồng hồ sẽ đếm ngược theo số phút này).</p>
-          </div>
-          <button onclick="addGymRow()" class="touch-btn px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition self-start">
-            + Thêm động tác
-          </button>
-        </div>
-
-        <!-- 3 Inputs for Gym Split Total Duration -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3.5 rounded-xl bg-slate-900/70 border border-red-500/25">
-          <div>
-            <label class="block text-[11px] font-mono-num text-red-300 font-bold mb-1">⏱ Ngực - Vai - Tay sau (phút)</label>
-            <input id="dur-PUSH" type="number" min="10" max="180" onchange="updateGymDuration('PUSH', this.value)"
-              class="w-full min-h-[44px] bg-[#070b14] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 font-mono-num font-bold text-white text-sm outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-mono-num text-red-300 font-bold mb-1">⏱ Lưng - Tay trước (phút)</label>
-            <input id="dur-PULL" type="number" min="10" max="180" onchange="updateGymDuration('PULL', this.value)"
-              class="w-full min-h-[44px] bg-[#070b14] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 font-mono-num font-bold text-white text-sm outline-none" />
-          </div>
-          <div>
-            <label class="block text-[11px] font-mono-num text-red-300 font-bold mb-1">⏱ Chân - Bụng (phút)</label>
-            <input id="dur-LEGS" type="number" min="10" max="180" onchange="updateGymDuration('LEGS', this.value)"
-              class="w-full min-h-[44px] bg-[#070b14] border border-slate-700 focus:border-cyan-400 rounded-xl px-3 font-mono-num font-bold text-white text-sm outline-none" />
-          </div>
-        </div>
-
-        <div class="text-[11px] text-cyan-300 sm:hidden">← Vuốt ngang bảng để sửa các cột →</div>
-        <div class="excel-scroll">
-          <table class="excel-table">
-            <thead>
-              <tr>
-                <th class="w-40">Buổi tập</th>
-                <th>Tên bài tập</th>
-                <th class="w-24 text-center">Sets</th>
-                <th class="w-28 text-center">Reps</th>
-                <th>Ghi chú / Mức tạ</th>
-                <th class="w-14 text-center">Xóa</th>
-              </tr>
-            </thead>
-            <tbody id="excel-gym-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Table 3: Study & Mind -->
-      <div class="sys-panel p-4 sm:p-5 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 class="text-base sm:text-lg font-bold text-white">3. Bảng Học Tập & Tâm Trí (Excel)</h2>
-            <p class="text-xs text-slate-400">Nhập thời lượng (phút). Để <strong>0</strong> nếu nhiệm vụ không giới hạn thời gian.</p>
-          </div>
-          <button onclick="addStudyMindRow()" class="touch-btn px-4 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-500/40 text-cyan-300 text-xs font-bold transition self-start">
-            + Thêm nhiệm vụ
-          </button>
-        </div>
-        <div class="text-[11px] text-cyan-300 sm:hidden">← Vuốt ngang bảng để sửa các cột →</div>
-        <div class="excel-scroll">
-          <table class="excel-table">
-            <thead>
-              <tr>
-                <th>Tên nhiệm vụ</th>
-                <th class="w-32">Nhóm</th>
-                <th class="w-24">Chỉ số</th>
-                <th class="w-24 text-center">Phút (0)</th>
-                <th class="w-40">Áp dụng khi</th>
-                <th class="w-24 text-center">EXP gốc</th>
-                <th class="w-14 text-center">Xóa</th>
-              </tr>
-            </thead>
-            <tbody id="excel-study-body"></tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- Backup & System Controls -->
-      <div class="sys-panel p-4 sm:p-5 space-y-3">
-        <h2 class="text-base sm:text-lg font-bold text-white">4. Quản Lý & Sao Lưu Dữ Liệu</h2>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
-          <button onclick="toggleFinLock()" id="settings-fin-btn" class="touch-btn px-4 rounded-xl bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-300 text-xs sm:text-sm font-semibold transition">
-            🔓 Mở khóa FIN
-          </button>
-          <button onclick="exportData()" class="touch-btn px-4 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-500/40 text-cyan-300 text-xs sm:text-sm font-semibold transition">
-            ⬇ Xuất Backup (JSON)
-          </button>
-          <label class="touch-btn px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 text-xs sm:text-sm font-semibold transition cursor-pointer flex items-center justify-center">
-            ⬆ Nhập Backup (JSON)
-            <input type="file" accept=".json" onchange="importData(event)" class="hidden" />
-          </label>
-          <button onclick="confirmResetData()" class="touch-btn px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-300 text-xs sm:text-sm font-semibold transition">
-            🗑 Đặt lại mặc định
-          </button>
-        </div>
-      </div>
-    </section>
-
-    <!-- TAB 4: SHOP -->
-    <section id="tab-shop" class="tab-section hidden space-y-5">
-      <div class="sys-panel p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-            <span>🪙</span> Cửa Hàng Phần Thưởng
-          </h2>
-          <p class="text-xs text-slate-400">Dùng Gold kiếm được để tự thưởng cho bản thân.</p>
-        </div>
-        <div class="px-4 py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/35 text-amber-400 font-mono-num font-bold text-base self-start sm:self-auto">
-          Số dư: <span id="shop-gold-balance">0</span> Gold
-        </div>
-      </div>
-
-      <div class="sys-panel p-4 sm:p-5">
-        <h3 class="text-xs font-mono-num uppercase tracking-wider text-cyan-400 font-bold mb-3">Thêm Phần Thưởng Mới</h3>
-        <form onsubmit="addShopItem(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-          <input id="shop-name" type="text" required placeholder="VD: 1 ly trà sữa, Mua sách mới..."
-            class="sm:col-span-6 min-h-[44px] bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 text-sm text-white focus:border-cyan-400 focus:outline-none" />
-          <input id="shop-cost" type="number" min="10" step="10" required placeholder="Giá (Gold)"
-            class="sm:col-span-3 min-h-[44px] bg-slate-900/90 border border-slate-700 rounded-xl px-3.5 text-sm text-white font-mono-num focus:border-cyan-400 focus:outline-none" />
-          <button type="submit" class="sm:col-span-3 min-h-[44px] bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-xl px-4 text-sm transition">
-            + Thêm vào Shop
-          </button>
-        </form>
-      </div>
-
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-        <div class="lg:col-span-7 space-y-3">
-          <h3 class="text-xs font-mono-num uppercase tracking-wider text-cyan-400 font-bold">Danh Sách Vật Phẩm</h3>
-          <div id="shop-items-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
-        </div>
-        <div class="lg:col-span-5 sys-panel p-4 sm:p-5 space-y-3">
-          <h3 class="text-xs font-mono-num uppercase tracking-wider text-amber-400 font-bold">Lịch Sử Đổi Thưởng</h3>
-          <div id="shop-history-list" class="space-y-2 max-h-72 overflow-y-auto pr-1"></div>
-        </div>
-      </div>
-    </section>
-
-  </main>
-
-  <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
-  <nav class="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-[#070b14]/95 backdrop-blur-md border-t border-cyan-500/25 px-2 pt-2 safe-bottom grid grid-cols-4 gap-1.5">
-    <button onclick="switchTab('dashboard')" data-tab="dashboard" class="nav-btn active touch-btn flex flex-col items-center justify-center rounded-xl border border-transparent text-[11px] font-semibold text-slate-400">
-      <span class="text-lg leading-none mb-0.5">📊</span><span>Chỉ Số</span>
-    </button>
-    <button onclick="switchTab('quests')" data-tab="quests" class="nav-btn touch-btn flex flex-col items-center justify-center rounded-xl border border-transparent text-[11px] font-semibold text-slate-400">
-      <span class="text-lg leading-none mb-0.5">⚔️</span><span>Nhiệm Vụ</span>
-    </button>
-    <button onclick="switchTab('settings')" data-tab="settings" class="nav-btn touch-btn flex flex-col items-center justify-center rounded-xl border border-transparent text-[11px] font-semibold text-slate-400">
-      <span class="text-lg leading-none mb-0.5">📑</span><span>Cài Đặt</span>
-    </button>
-    <button onclick="switchTab('shop')" data-tab="shop" class="nav-btn touch-btn flex flex-col items-center justify-center rounded-xl border border-transparent text-[11px] font-semibold text-slate-400">
-      <span class="text-lg leading-none mb-0.5">🪙</span><span>Cửa Hàng</span>
-    </button>
-  </nav>
-
-  <script>
-    /* =========================================================================
-       1. CONSTANTS & DEFAULT DATA
-       ========================================================================= */
-    const STORAGE_KEY = 'system_os_rpg_v2';
-
-    const STAT_META = {
-      STR: { name: 'Thể lực', icon: '💪', color: '#ef4444' },
-      INT: { name: 'Trí tuệ', icon: '🧠', color: '#00d4ff' },
-      WIL: { name: 'Ý chí', icon: '🧘', color: '#a855f7' },
-      CHA: { name: 'Sức hút', icon: '🗣️', color: '#ec4899' },
-      VIT: { name: 'Sinh lực', icon: '❤️', color: '#10b981' },
-      FIN: { name: 'Tài chính', icon: '💰', color: '#f59e0b' }
-    };
-
-    const GYM_SPLITS = {
-      PUSH: 'Ngực - Vai - Tay sau',
-      PULL: 'Lưng - Tay trước',
-      LEGS: 'Chân - Bụng',
-      REST: 'Ngày Rest (Nghỉ)'
-    };
-
-    const STUDY_MODES = {
-      FULL_DAY: 'Học cả ngày (Rảnh sau 17h)',
-      HALF_DAY: 'Học nửa buổi (Rảnh nhiều)',
-      REST_DAY: 'Ngày Rest (Thư giãn)'
-    };
-
-    const DAYS_INFO = [
-      { key: 'T2', label: 'T2', full: 'Thứ 2', jsDay: 1 },
-      { key: 'T3', label: 'T3', full: 'Thứ 3', jsDay: 2 },
-      { key: 'T4', label: 'T4', full: 'Thứ 4', jsDay: 3 },
-      { key: 'T5', label: 'T5', full: 'Thứ 5', jsDay: 4 },
-      { key: 'T6', label: 'T6', full: 'Thứ 6', jsDay: 5 },
-      { key: 'T7', label: 'T7', full: 'Thứ 7', jsDay: 6 },
-      { key: 'CN', label: 'CN', full: 'Chủ Nhật', jsDay: 0 }
-    ];
-
-    function getDefaultState() {
-      return {
-        player: {
-          name: 'Hunter',
-          totalExp: 0,
-          hp: 100,
-          mp: 100,
-          gold: 100,
-          streakDays: 0,
-          lastActiveDate: null,
-          finUnlocked: false,
-          lowEnergyMode: false
-        },
-        statsExp: { STR: 0, INT: 0, WIL: 0, CHA: 0, VIT: 0, FIN: 0 },
-        weeklySchedule: [
-          { day: 'T2', studyMode: 'FULL_DAY', freeTime: '17:00 - 22:30', gymSplit: 'PUSH' },
-          { day: 'T3', studyMode: 'HALF_DAY', freeTime: '13:30 - 22:30', gymSplit: 'PULL' },
-          { day: 'T4', studyMode: 'FULL_DAY', freeTime: '17:00 - 22:30', gymSplit: 'LEGS' },
-          { day: 'T5', studyMode: 'HALF_DAY', freeTime: '13:30 - 22:30', gymSplit: 'PUSH' },
-          { day: 'T6', studyMode: 'FULL_DAY', freeTime: '17:00 - 22:30', gymSplit: 'PULL' },
-          { day: 'T7', studyMode: 'HALF_DAY', freeTime: '09:00 - 22:30', gymSplit: 'LEGS' },
-          { day: 'CN', studyMode: 'REST_DAY', freeTime: 'Cả ngày',       gymSplit: 'REST' }
-        ],
-        gymSplitDurations: {
-          PUSH: 60,
-          PULL: 60,
-          LEGS: 55
-        },
-        gymExercises: [
-          { id: 'g1', split: 'PUSH', name: 'Bench Press (Đẩy ngực ngang)', sets: 4, reps: '8-10', note: 'Khởi động khớp vai' },
-          { id: 'g2', split: 'PUSH', name: 'Incline Dumbbell Press', sets: 3, reps: '10-12', note: 'Ngực trên' },
-          { id: 'g3', split: 'PUSH', name: 'Overhead Press (Đẩy vai)', sets: 3, reps: '8-10', note: 'Giữ lưng thẳng' },
-          { id: 'g4', split: 'PUSH', name: 'Tricep Pushdown (Tay sau)', sets: 3, reps: '12-15', note: 'Khóa khuỷu tay' },
-          { id: 'g5', split: 'PULL', name: 'Pull-up / Lat Pulldown', sets: 4, reps: '8-12', note: 'Kéo bằng cơ xô' },
-          { id: 'g6', split: 'PULL', name: 'Barbell / Cable Row', sets: 3, reps: '10-12', note: 'Ép bả vai cuối nhịp' },
-          { id: 'g7', split: 'PULL', name: 'Face Pull (Vai sau)', sets: 3, reps: '15', note: 'Tốt cho tư thế' },
-          { id: 'g8', split: 'PULL', name: 'Dumbbell Bicep Curl', sets: 3, reps: '10-12', note: 'Không đung đưa' },
-          { id: 'g9', split: 'LEGS', name: 'Squat (Gánh đùi)', sets: 4, reps: '8-10', note: 'Gồng core chắc' },
-          { id: 'g10', split: 'LEGS', name: 'Romanian Deadlift (RDL)', sets: 3, reps: '10-12', note: 'Căng đùi sau' },
-          { id: 'g11', split: 'LEGS', name: 'Leg Press / Lunges', sets: 3, reps: '12', note: 'Mỗi chân' },
-          { id: 'g12', split: 'LEGS', name: 'Plank & Leg Raise (Bụng)', sets: 3, reps: '60s / 15', note: 'Thở đều' }
-        ],
-        studyMindItems: [
-          { id: 'sm1', name: 'Ôn bài trên lớp & Làm bài tập', group: 'STUDY', stat: 'INT', duration: 60, applyMode: 'ALL', baseExp: 60 },
-          { id: 'sm2', name: 'Tự học kỹ năng / Ngoại ngữ', group: 'STUDY', stat: 'INT', duration: 90, applyMode: 'HALF_ONLY', baseExp: 80 },
-          { id: 'sm3', name: 'Đọc sách phát triển bản thân', group: 'STUDY', stat: 'INT', duration: 25, applyMode: 'ALL', baseExp: 35 },
-          { id: 'sm4', name: 'Tu tâm', group: 'MIND', stat: 'WIL', duration: 15, applyMode: 'ALL', baseExp: 40 },
-          { id: 'sm5', name: 'Thư giãn không thiết bị (Đi dạo)', group: 'RELAX', stat: 'WIL', duration: 20, applyMode: 'ALL', baseExp: 35 }
-        ],
-        dailyLogs: {},
-        shopItems: [
-          { id: 'sh1', name: '1 ly trà sữa / cà phê ngon', cost: 150 },
-          { id: 'sh2', name: '2 tiếng chơi game thoải mái', cost: 180 },
-          { id: 'sh3', name: 'Mua 1 cuốn sách mới', cost: 300 }
-        ],
-        shopHistory: []
-      };
-    }
-
-    /* =========================================================================
-       2. RPG MATH FORMULAS
-       ========================================================================= */
-    function calculateQuestExp(baseExp, streakDays = 0) {
-      return Math.round(baseExp * (1 + Math.min(streakDays * 0.05, 0.5)));
-    }
-
-    function getExpRequiredForLevel(level, base = 100) {
-      return Math.floor(base * Math.pow(level, 1.25));
-    }
-
-    function getLevelProgress(totalExp, base = 100) {
-      let level = 1;
-      let remainingExp = Math.max(0, totalExp);
-      let expForNext = getExpRequiredForLevel(level, base);
-
-      while (remainingExp >= expForNext) {
-        remainingExp -= expForNext;
-        level++;
-        expForNext = getExpRequiredForLevel(level, base);
-      }
-
-      return {
-        level,
-        currentExp: remainingExp,
-        expForNextLevel: expForNext,
-        progressPercent: Math.min(100, Math.round((remainingExp / expForNext) * 100))
-      };
-    }
-
-    function getPlayerRank(playerLevel, unlockedStatLevels = []) {
-      const minStatLevel = unlockedStatLevels.length > 0 ? Math.min(...unlockedStatLevels) : 0;
-      const ranks = [
-        { rank: 'S', minLv: 50, minStat: 35 },
-        { rank: 'A', minLv: 35, minStat: 25 },
-        { rank: 'B', minLv: 22, minStat: 15 },
-        { rank: 'C', minLv: 12, minStat: 8 },
-        { rank: 'D', minLv: 5,  minStat: 3 },
-        { rank: 'E', minLv: 1,  minStat: 0 }
-      ];
-      const matched = ranks.find(r => playerLevel >= r.minLv && minStatLevel >= r.minStat);
-      return matched ? matched.rank : 'E';
-    }
-
-    /* =========================================================================
-       3. STATE & STORAGE
-       ========================================================================= */
-    let state = loadState();
-    let selectedDayKey = getTodayDayKey();
-
-    function getTodayDayKey() {
-      const jsDay = new Date().getDay();
-      const found = DAYS_INFO.find(d => d.jsDay === jsDay);
-      return found ? found.key : 'T2';
-    }
-
-    function getTodayDateString() {
-      const d = new Date();
-      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (!raw) return getDefaultState();
-        const parsed = JSON.parse(raw);
-        const def = getDefaultState();
-        return {
-          ...def,
-          ...parsed,
-          player: { ...def.player, ...(parsed.player || {}) },
-          statsExp: { ...def.statsExp, ...(parsed.statsExp || {}) },
-          gymSplitDurations: { ...def.gymSplitDurations, ...(parsed.gymSplitDurations || {}) }
-        };
-      } catch (e) {
-        return getDefaultState();
-      }
-    }
-
-    function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {
-        console.error('Lỗi lưu localStorage:', e);
-      }
-    }
-
-    function getDayLog(dayKey) {
-      if (!state.dailyLogs[dayKey]) {
-        state.dailyLogs[dayKey] = { completedIds: [], gymSubDone: [], sideQuests: [] };
-      }
-      if (!state.dailyLogs[dayKey].gymSubDone) {
-        state.dailyLogs[dayKey].gymSubDone = [];
-      }
-      return state.dailyLogs[dayKey];
-    }
-
-    /* =========================================================================
-       4. WEB AUDIO API SYSTEM ALARM (MOBILE SAFE)
-       ========================================================================= */
-    let audioCtx = null;
-    let alarmInterval = null;
-    let isAlarmRinging = false;
-
-    function ensureAudioContext() {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return null;
-      if (!audioCtx) {
-        audioCtx = new AudioContextClass();
-      }
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume();
-      }
-      return audioCtx;
-    }
-
-    function playSystemChimeOnce() {
-      const ctx = ensureAudioContext();
-      if (!ctx) return;
-
-      const now = ctx.currentTime;
-      // Futuristic 3-tone System Chime (C6 -> E6 -> G6)
-      const notes = [1046.5, 1318.5, 1567.98];
-      notes.forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
-
-        gain.gain.setValueAtTime(0.001, now + idx * 0.14);
-        gain.gain.exponentialRampToValueAtTime(0.32, now + idx * 0.14 + 0.02);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
-
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(now + idx * 0.14);
-        osc.stop(now + idx * 0.14 + 0.38);
-      });
-
-      if (navigator.vibrate) {
-        navigator.vibrate([200, 100, 200, 100, 350]);
-      }
-    }
-
-    function startAlarmSound() {
-      if (isAlarmRinging) return;
-      isAlarmRinging = true;
-      playSystemChimeOnce();
-      alarmInterval = setInterval(playSystemChimeOnce, 1600);
-
-      document.getElementById('tm-alarm-banner').classList.remove('hidden');
-      document.getElementById('timer-modal-card').classList.add('alarm-ringing');
-    }
-
-    function stopAlarmSound() {
-      isAlarmRinging = false;
-      if (alarmInterval) {
-        clearInterval(alarmInterval);
-        alarmInterval = null;
-      }
-      if (navigator.vibrate) {
-        navigator.vibrate(0);
-      }
-      document.getElementById('tm-alarm-banner').classList.add('hidden');
-      document.getElementById('timer-modal-card').classList.remove('alarm-ringing');
-    }
-
-    function testAlarmSound() {
-      ensureAudioContext();
-      playSystemChimeOnce();
-      showToast('🔔 TEST CHUÔNG HỆ THỐNG', 'Âm thanh báo thức hoạt động bình thường!', 'cyan');
-    }
-
-    /* =========================================================================
-       5. QUEST TIMER MODAL ENGINE
-       ========================================================================= */
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 96; // 603.18
-    let modalQuest = null;
-    let modalTimer = {
-      mode: 'countdown', // 'countdown' | 'stopwatch'
-      totalSeconds: 0,
-      currentSeconds: 0,
-      running: false,
-      intervalId: null
-    };
-
-    function openQuestModal(questObj) {
-      stopModalTimerInterval();
-      stopAlarmSound();
-
-      modalQuest = questObj;
-      const hasDuration = questObj.durationMins && questObj.durationMins > 0;
-
-      modalTimer.mode = hasDuration ? 'countdown' : 'stopwatch';
-      modalTimer.totalSeconds = hasDuration ? questObj.durationMins * 60 : 0;
-      modalTimer.currentSeconds = hasDuration ? questObj.durationMins * 60 : 0;
-      modalTimer.running = false;
-
-      // Populate Header
-      document.getElementById('tm-category').textContent = questObj.categoryLabel || 'NHIỆM VỤ HỆ THỐNG';
-      document.getElementById('tm-title').textContent = questObj.title;
-      document.getElementById('tm-subtitle').textContent = questObj.subtitle || '';
-      const calcExp = calculateQuestExp(questObj.baseExp, state.player.streakDays);
-      document.getElementById('tm-reward-info').textContent = `+${calcExp} EXP • +${questObj.statKey} • +${questObj.gold} Gold`;
-
-      // Presets visibility (for non-timed quests)
-      const presetsEl = document.getElementById('tm-presets');
-      if (!hasDuration) {
-        presetsEl.classList.remove('hidden');
-        presetsEl.classList.add('flex');
-      } else {
-        presetsEl.classList.add('hidden');
-        presetsEl.classList.remove('flex');
-      }
-
-      // Gym exercises sub-checklist visibility
-      const gymSec = document.getElementById('tm-gym-section');
-      if (questObj.isGymSession && questObj.gymSplit) {
-        gymSec.classList.remove('hidden');
-        renderModalGymChecklist(questObj.gymSplit);
-      } else {
-        gymSec.classList.add('hidden');
-      }
-
-      // Complete button state
-      const compBtn = document.getElementById('tm-complete-btn');
-      if (questObj.isCompleted) {
-        compBtn.textContent = '✓ Đã hoàn thành (Bấm để hủy)';
-        compBtn.className = 'touch-btn flex-1 rounded-xl bg-slate-700 hover:bg-slate-600 text-slate-200 font-bold text-sm transition';
-      } else {
-        compBtn.textContent = '✓ Hoàn thành & Nhận thưởng';
-        compBtn.className = 'touch-btn flex-1 rounded-xl bg-gradient-to-r from-emerald-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-extrabold text-sm transition shadow-lg shadow-emerald-500/20';
-      }
-
-      updateModalTimerUI();
-
-      const modal = document.getElementById('timer-modal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeTimerModal() {
-      stopModalTimerInterval();
-      stopAlarmSound();
-      const modal = document.getElementById('timer-modal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-      modalQuest = null;
-    }
-
-    function setQuickCountdown(mins) {
-      stopModalTimerInterval();
-      stopAlarmSound();
-      modalTimer.mode = 'countdown';
-      modalTimer.totalSeconds = mins * 60;
-      modalTimer.currentSeconds = mins * 60;
-      modalTimer.running = false;
-      updateModalTimerUI();
-    }
-
-    function toggleModalTimer() {
-      // Unlock Web Audio on mobile upon user gesture
-      ensureAudioContext();
-      stopAlarmSound();
-
-      if (modalTimer.running) {
-        stopModalTimerInterval();
-      } else {
-        if (modalTimer.mode === 'countdown' && modalTimer.currentSeconds <= 0) {
-          modalTimer.currentSeconds = modalTimer.totalSeconds;
-        }
-        modalTimer.running = true;
-        modalTimer.intervalId = setInterval(() => {
-          if (modalTimer.mode === 'countdown') {
-            modalTimer.currentSeconds--;
-            if (modalTimer.currentSeconds <= 0) {
-              modalTimer.currentSeconds = 0;
-              stopModalTimerInterval();
-              updateModalTimerUI();
-              startAlarmSound();
-              return;
-            }
-          } else {
-            modalTimer.currentSeconds++;
-          }
-          updateModalTimerUI();
-        }, 1000);
-      }
-      updateModalTimerUI();
-    }
-
-    function resetModalTimer() {
-      stopModalTimerInterval();
-      stopAlarmSound();
-      if (modalTimer.mode === 'countdown') {
-        modalTimer.currentSeconds = modalTimer.totalSeconds;
-      } else {
-        modalTimer.currentSeconds = 0;
-      }
-      updateModalTimerUI();
-    }
-
-    function stopModalTimerInterval() {
-      if (modalTimer.intervalId) {
-        clearInterval(modalTimer.intervalId);
-        modalTimer.intervalId = null;
-      }
-      modalTimer.running = false;
-    }
-
-    function formatClock(totalSec) {
-      const hrs = Math.floor(totalSec / 3600);
-      const mins = Math.floor((totalSec % 3600) / 60);
-      const secs = totalSec % 60;
-      if (hrs > 0) {
-        return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-      }
-      return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-    }
-
-    function updateModalTimerUI() {
-      document.getElementById('tm-display').textContent = formatClock(modalTimer.currentSeconds);
-      document.getElementById('tm-mode-badge').textContent =
-        modalTimer.mode === 'countdown' ? 'ĐẾM NGƯỢC' : 'BẤM GIỜ (ĐẾM XUÔI)';
-
-      const startBtn = document.getElementById('tm-start-btn');
-      if (modalTimer.running) {
-        startBtn.innerHTML = '<span>⏸</span> <span>Tạm dừng</span>';
-        startBtn.className = 'touch-btn col-span-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2';
-      } else {
-        startBtn.innerHTML = '<span>▶</span> <span>Bắt đầu</span>';
-        startBtn.className = 'touch-btn col-span-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-extrabold text-sm sm:text-base transition shadow-lg shadow-cyan-500/25 flex items-center justify-center gap-2';
-      }
-
-      // Update SVG Ring
-      const ring = document.getElementById('tm-ring');
-      if (modalTimer.mode === 'countdown' && modalTimer.totalSeconds > 0) {
-        const ratio = modalTimer.currentSeconds / modalTimer.totalSeconds;
-        const offset = RING_CIRCUMFERENCE * (1 - ratio);
-        ring.style.strokeDashoffset = offset.toFixed(2);
-        ring.style.stroke = modalTimer.currentSeconds <= 10 && modalTimer.currentSeconds > 0 ? '#ef4444' : '#00d4ff';
-      } else {
-        // Stopwatch visual pulse ring (cycles every 60s)
-        const secRatio = (modalTimer.currentSeconds % 60) / 60;
-        ring.style.strokeDashoffset = (RING_CIRCUMFERENCE * (1 - secRatio)).toFixed(2);
-        ring.style.stroke = '#a855f7';
-      }
-    }
-
-    function renderModalGymChecklist(splitKey) {
-      const log = getDayLog(selectedDayKey);
-      const exs = state.gymExercises.filter(e => e.split === splitKey);
-      const lowEnergy = state.player.lowEnergyMode;
-      const doneCount = exs.filter(e => log.gymSubDone.includes(e.id)).length;
-
-      document.getElementById('tm-gym-progress').textContent = `${doneCount}/${exs.length} bài`;
-      document.getElementById('tm-gym-list').innerHTML = exs.map(ex => {
-        const checked = log.gymSubDone.includes(ex.id);
-        const setsDisplay = lowEnergy ? Math.max(2, Math.ceil(ex.sets / 2)) : ex.sets;
-        return `
-          <label class="flex items-center gap-3 p-2.5 rounded-xl border cursor-pointer transition
-            ${checked ? 'bg-cyan-500/10 border-cyan-500/35 opacity-70' : 'bg-slate-900/70 border-slate-800'}">
-            <input type="checkbox" class="sys-check" ${checked ? 'checked' : ''} onchange="toggleGymSubExercise('${ex.id}', '${splitKey}')" />
-            <div class="flex-1 min-w-0">
-              <div class="text-xs sm:text-sm font-semibold ${checked ? 'line-through text-slate-400' : 'text-white'} truncate">${ex.name}</div>
-              <div class="text-[11px] font-mono-num text-red-300">${setsDisplay} hiệp × ${ex.reps} rep ${ex.note ? `• <span class="text-slate-400 font-sans">${ex.note}</span>` : ''}</div>
-            </div>
-          </label>
-        `;
-      }).join('');
-    }
-
-    function toggleGymSubExercise(exId, splitKey) {
-      const log = getDayLog(selectedDayKey);
-      const idx = log.gymSubDone.indexOf(exId);
-      if (idx === -1) log.gymSubDone.push(exId);
-      else log.gymSubDone.splice(idx, 1);
-      saveState();
-      renderModalGymChecklist(splitKey);
-      renderQuests();
-    }
-
-    function completeQuestFromModal() {
-      if (!modalQuest) return;
-      const q = modalQuest;
-      stopModalTimerInterval();
-      stopAlarmSound();
-
-      if (q.isSideQuest) {
-        toggleSideQuest(q.sideQuestId);
-      } else {
-        toggleQuestItem(q.id, q.statKey, q.baseExp, q.gold, q.hpDelta || 0, q.mpDelta || 0);
-      }
-      closeTimerModal();
-    }
-
-    /* =========================================================================
-       6. TOAST, CONFIRM & NAVIGATION
-       ========================================================================= */
-    function showToast(title, message, type = 'cyan') {
-      const container = document.getElementById('toast-container');
-      const colors = {
-        cyan: 'border-cyan-400/60 bg-[#0d1526]/95 text-cyan-300',
-        gold: 'border-amber-400/60 bg-[#1a1408]/95 text-amber-300',
-        levelup: 'border-violet-400 bg-gradient-to-r from-[#0d1526] to-[#1e1038] text-white shadow-lg shadow-violet-500/30',
-        danger: 'border-red-400/60 bg-[#1f0d12]/95 text-red-300'
-      };
-      const toast = document.createElement('div');
-      toast.className = `toast-enter pointer-events-auto p-3.5 rounded-xl border backdrop-blur-md shadow-xl ${colors[type] || colors.cyan}`;
-      toast.innerHTML = `
-        <div class="text-xs font-mono-num font-bold uppercase tracking-wider">${title}</div>
-        <div class="text-xs text-slate-200 mt-0.5">${message}</div>
-      `;
-      container.appendChild(toast);
-      setTimeout(() => {
-        toast.style.transition = 'opacity 0.3s ease, transform 0.3s ease';
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-8px)';
-        setTimeout(() => toast.remove(), 300);
-      }, 3000);
-    }
-
-    function showConfirm(title, message, onConfirm) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-
-      const cancelBtn = document.getElementById('confirm-cancel');
-      const okBtn = document.getElementById('confirm-ok');
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => { cleanup(); onConfirm(); };
-    }
-
-    function switchTab(tabName) {
-      document.querySelectorAll('.tab-section').forEach(el => el.classList.add('hidden'));
-      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
-      document.querySelectorAll('.nav-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tabName);
-      });
-      renderAll();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    /* =========================================================================
-       7. REWARD & STREAK ENGINE
-       ========================================================================= */
-    function checkAndUpdateStreak() {
-      const today = getTodayDateString();
-      if (state.player.lastActiveDate === today) return;
-      if (state.player.lastActiveDate) {
-        const diffDays = Math.round((new Date(today) - new Date(state.player.lastActiveDate)) / 86400000);
-        state.player.streakDays = diffDays === 1 ? state.player.streakDays + 1 : 1;
-      } else {
-        state.player.streakDays = 1;
-      }
-      state.player.lastActiveDate = today;
-    }
-
-    function applyQuestReward({ statKey, baseExp, gold = 15, hpDelta = 0, mpDelta = 0, isCompleting = true }) {
-      const oldLevel = getLevelProgress(state.player.totalExp, 100).level;
-      const expAmount = calculateQuestExp(baseExp, state.player.streakDays);
-
-      if (isCompleting) {
-        checkAndUpdateStreak();
-        state.player.totalExp += expAmount;
-        if (statKey && state.statsExp[statKey] !== undefined) state.statsExp[statKey] += expAmount;
-        state.player.gold += gold;
-        state.player.hp = Math.max(0, Math.min(100, state.player.hp + hpDelta));
-        state.player.mp = Math.max(0, Math.min(100, state.player.mp + mpDelta));
-
-        const newLevel = getLevelProgress(state.player.totalExp, 100).level;
-        if (newLevel > oldLevel) {
-          showToast('⚡ LEVEL UP!', `Chúc mừng! Bạn đã đạt cấp độ LV.${newLevel}!`, 'levelup');
-        } else {
-          showToast('✓ HOÀN THÀNH NHIỆM VỤ', `+${expAmount} EXP • +${expAmount} ${statKey} • +${gold} Gold`, 'cyan');
-        }
-      } else {
-        state.player.totalExp = Math.max(0, state.player.totalExp - expAmount);
-        if (statKey && state.statsExp[statKey] !== undefined) state.statsExp[statKey] = Math.max(0, state.statsExp[statKey] - expAmount);
-        state.player.gold = Math.max(0, state.player.gold - gold);
-        state.player.hp = Math.max(0, Math.min(100, state.player.hp - hpDelta));
-        state.player.mp = Math.max(0, Math.min(100, state.player.mp - mpDelta));
-      }
-
-      saveState();
-      renderAll();
-    }
-
-    function toggleQuestItem(itemId, statKey, baseExp, gold, hpDelta, mpDelta) {
-      const log = getDayLog(selectedDayKey);
-      const idx = log.completedIds.indexOf(itemId);
-      const isCompleting = idx === -1;
-      if (isCompleting) log.completedIds.push(itemId);
-      else log.completedIds.splice(idx, 1);
-      applyQuestReward({ statKey, baseExp, gold, hpDelta, mpDelta, isCompleting });
-    }
-
-    /* =========================================================================
-       8. RENDER TAB 1: DASHBOARD
-       ========================================================================= */
-    function renderDashboard() {
-      const p = state.player;
-      const prog = getLevelProgress(p.totalExp, 100);
-      const activeKeys = ['STR', 'INT', 'WIL', 'CHA', 'VIT'];
-      if (p.finUnlocked) activeKeys.push('FIN');
-      const unlockedLevels = activeKeys.map(k => getLevelProgress(state.statsExp[k], 50).level);
-      const rank = getPlayerRank(prog.level, unlockedLevels);
-
-      document.getElementById('header-gold').textContent = p.gold;
-      document.getElementById('header-streak').textContent = p.streakDays;
-      document.getElementById('player-name-input').value = p.name;
-      document.getElementById('dash-rank').textContent = rank;
-      document.getElementById('dash-level').textContent = prog.level;
-      document.getElementById('dash-streak').textContent = p.streakDays;
-      document.getElementById('dash-streak-bonus').textContent = `+${Math.round(Math.min(p.streakDays * 5, 50))}% EXP`;
-      document.getElementById('dash-total-exp').textContent = p.totalExp;
-
-      document.getElementById('dash-exp-cur').textContent = prog.currentExp;
-      document.getElementById('dash-exp-next').textContent = prog.expForNextLevel;
-      document.getElementById('dash-exp-pct').textContent = prog.progressPercent;
-      document.getElementById('dash-exp-bar').style.width = `${prog.progressPercent}%`;
-
-      document.getElementById('dash-hp').textContent = p.hp;
-      document.getElementById('dash-hp-bar').style.width = `${p.hp}%`;
-      document.getElementById('dash-mp').textContent = p.mp;
-      document.getElementById('dash-mp-bar').style.width = `${p.mp}%`;
-
-      document.getElementById('stats-grid').innerHTML = Object.keys(STAT_META).map(key => {
-        const meta = STAT_META[key];
-        if (key === 'FIN' && !p.finUnlocked) {
-          return `
-            <div class="sys-panel p-4 border-slate-700/60 bg-slate-900/50 flex flex-col justify-between gap-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-2">
-                  <span class="text-lg opacity-50">${meta.icon}</span>
-                  <div>
-                    <div class="text-xs font-mono-num text-slate-400 font-bold">${key} • ${meta.name}</div>
-                    <div class="text-[11px] text-amber-400 font-mono-num">🔒 LOCKED</div>
-                  </div>
-                </div>
-                <button onclick="toggleFinLock()" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-xs font-semibold">
-                  Mở khóa
-                </button>
-              </div>
-              <div class="text-[11px] text-slate-500">Không tính vào điều kiện Rank khi đang khóa.</div>
-            </div>
-          `;
-        }
-        const sp = getLevelProgress(state.statsExp[key], 50);
-        return `
-          <div class="sys-panel p-4 flex flex-col justify-between gap-2">
-            <div class="flex items-center justify-between">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">${meta.icon}</span>
-                <div>
-                  <div class="text-xs font-mono-num font-bold" style="color:${meta.color}">${key}</div>
-                  <div class="text-xs text-slate-300">${meta.name}</div>
-                </div>
-              </div>
-              <div class="text-right">
-                <div class="font-mono-num font-extrabold text-white text-base">LV.${sp.level}</div>
-                <div class="text-[10px] font-mono-num text-slate-400">${sp.currentExp}/${sp.expForNextLevel}</div>
-              </div>
-            </div>
-            <div class="bar-track h-2">
-              <div class="bar-fill h-full" style="width:${sp.progressPercent}%; background:${meta.color}; box-shadow: 0 0 8px ${meta.color}88;"></div>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      document.getElementById('radar-subtitle').textContent = p.finUnlocked ? '6 Chỉ số đang mở' : '5 Chỉ số đang mở (FIN khóa)';
-      renderRadarChart(activeKeys);
-
-      const summary = getDayCompletionStats(getTodayDayKey());
-      document.getElementById('dash-today-summary').textContent = `${summary.done}/${summary.total} nhiệm vụ (${summary.pct}%)`;
-    }
-
-    function renderRadarChart(keys) {
-      const container = document.getElementById('radar-container');
-      const size = 270, cx = 135, cy = 135, maxR = 92, count = keys.length;
-      const levels = keys.map(k => getLevelProgress(state.statsExp[k], 50).level);
-      const maxScale = Math.max(10, ...levels);
-      const pt = (i, r) => {
-        const a = (Math.PI * 2 * i) / count - Math.PI / 2;
-        return { x: cx + r * Math.cos(a), y: cy + r * Math.sin(a) };
-      };
-
-      let webs = '', axes = '', labels = '', dots = '';
-      [0.25, 0.5, 0.75, 1].forEach(ratio => {
-        const pts = keys.map((_, i) => { const p = pt(i, maxR * ratio); return `${p.x.toFixed(1)},${p.y.toFixed(1)}`; }).join(' ');
-        webs += `<polygon points="${pts}" fill="none" stroke="rgba(0,212,255,0.16)" stroke-width="1" />`;
-      });
-
-      const dataPts = keys.map((k, i) => {
-        const outer = pt(i, maxR), lbl = pt(i, maxR + 22);
-        axes += `<line x1="${cx}" y1="${cy}" x2="${outer.x.toFixed(1)}" y2="${outer.y.toFixed(1)}" stroke="rgba(0,212,255,0.2)" stroke-width="1" />`;
-        labels += `
-          <text x="${lbl.x.toFixed(1)}" y="${(lbl.y - 3).toFixed(1)}" text-anchor="middle" fill="#7dd3fc" font-size="11" font-family="JetBrains Mono" font-weight="700">${k}</text>
-          <text x="${lbl.x.toFixed(1)}" y="${(lbl.y + 10).toFixed(1)}" text-anchor="middle" fill="#94a3b8" font-size="10" font-family="JetBrains Mono">Lv.${levels[i]}</text>
-        `;
-        const p = pt(i, maxR * Math.max(0.12, levels[i] / maxScale));
-        dots += `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="#00d4ff" stroke="#070b14" stroke-width="1.5" />`;
-        return `${p.x.toFixed(1)},${p.y.toFixed(1)}`;
-      }).join(' ');
-
-      container.innerHTML = `
-        <svg viewBox="0 0 ${size} ${size}" class="w-full h-full overflow-visible">
-          <defs>
-            <linearGradient id="radarFill" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stop-color="rgba(0, 212, 255, 0.45)" />
-              <stop offset="100%" stop-color="rgba(124, 58, 237, 0.35)" />
-            </linearGradient>
-          </defs>
-          ${webs}${axes}
-          <polygon points="${dataPts}" fill="url(#radarFill)" stroke="#00d4ff" stroke-width="2" style="filter: drop-shadow(0 0 8px rgba(0,212,255,0.5));" />
-          ${dots}${labels}
-        </svg>
-      `;
-    }
-
-    function updatePlayerName(val) { state.player.name = val.trim() || 'Hunter'; saveState(); }
-    function toggleFinLock() {
-      state.player.finUnlocked = !state.player.finUnlocked;
-      saveState();
-      showToast(state.player.finUnlocked ? '🔓 ĐÃ MỞ KHÓA FIN' : '🔒 ĐÃ KHÓA FIN', 'Đã cập nhật trạng thái chỉ số Tài chính.', 'cyan');
-      renderAll();
-    }
-
-    /* =========================================================================
-       9. RENDER TAB 2: QUESTS (CLICKABLE CARDS -> TIMER MODAL)
-       ========================================================================= */
-    function getFilteredStudyMindForDay(studyMode) {
-      return state.studyMindItems.filter(item => {
-        if (studyMode === 'REST_DAY') return item.group !== 'STUDY' || item.duration <= 30;
-        if (studyMode === 'FULL_DAY' && item.applyMode === 'HALF_ONLY') return false;
-        if (studyMode === 'HALF_DAY' && item.applyMode === 'FULL_ONLY') return false;
-        return true;
-      });
-    }
-
-    function getDayCompletionStats(dayKey) {
-      const sched = state.weeklySchedule.find(s => s.day === dayKey) || state.weeklySchedule[0];
-      const log = getDayLog(dayKey);
-      let total = 2; // 1 Gym/Rest + 1 VIT
-      let done = 0;
-      if (log.completedIds.includes(`gym_session_${dayKey}`)) done++;
-      if (log.completedIds.includes(`vit_${dayKey}`)) done++;
-
-      const items = getFilteredStudyMindForDay(sched.studyMode);
-      total += items.length;
-      items.forEach(it => { if (log.completedIds.includes(`sm_${it.id}`)) done++; });
-
-      total += log.sideQuests.length;
-      log.sideQuests.forEach(sq => { if (sq.done) done++; });
-
-      return { done, total, pct: total > 0 ? Math.round((done / total) * 100) : 0 };
-    }
-
-    function selectDay(dayKey) { selectedDayKey = dayKey; renderQuests(); }
-    function toggleLowEnergy(checked) {
-      state.player.lowEnergyMode = checked;
-      saveState();
-      showToast(checked ? '🔋 CHẾ ĐỘ KIỆT SỨC: BẬT' : '⚡ CHẾ ĐỘ BÌNH THƯỜNG', checked ? 'Đã giảm thời lượng nhiệm vụ xuống mức tối thiểu.' : 'Đã khôi phục thời lượng tiêu chuẩn.', 'cyan');
-      renderQuests();
-    }
-
-    // Store clickable quest payloads safely by key
-    let questModalRegistry = {};
-
-    function openRegisteredQuest(key) {
-      const q = questModalRegistry[key];
-      if (q) openQuestModal(q);
-    }
-
-    function renderQuests() {
-      questModalRegistry = {};
-      const sched = state.weeklySchedule.find(s => s.day === selectedDayKey) || state.weeklySchedule[0];
-      const log = getDayLog(selectedDayKey);
-      const lowEnergy = state.player.lowEnergyMode;
-      const todayKey = getTodayDayKey();
-
-      document.getElementById('low-energy-toggle').checked = lowEnergy;
-      document.getElementById('quest-day-meta').textContent =
-        `${DAYS_INFO.find(d => d.key === selectedDayKey)?.full || selectedDayKey} • ${STUDY_MODES[sched.studyMode]} • Rảnh: ${sched.freeTime}`;
-
-      // Day Selector
-      document.getElementById('day-selector').innerHTML = DAYS_INFO.map(d => {
-        const isSel = d.key === selectedDayKey;
-        const isToday = d.key === todayKey;
-        return `
-          <button onclick="selectDay('${d.key}')"
-            class="touch-btn rounded-xl font-mono-num text-xs font-bold border transition flex flex-col items-center justify-center
-            ${isSel ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300 shadow-md shadow-cyan-500/20' : 'bg-slate-900/60 border-slate-800 text-slate-400'}">
-            <span>${d.label}</span>
-            ${isToday ? '<span class="w-1.5 h-1.5 rounded-full bg-cyan-400 mt-0.5"></span>' : ''}
-          </button>
-        `;
-      }).join('');
-
-      // 1. GYM SESSION CARD
-      const gymSessionId = `gym_session_${selectedDayKey}`;
-      const gymDone = log.completedIds.includes(gymSessionId);
-      const gymBadge = document.getElementById('quest-gym-badge');
-      const gymContainer = document.getElementById('quest-gym-card-container');
-
-      if (sched.gymSplit === 'REST') {
-        gymBadge.textContent = 'REST DAY';
-        const restKey = 'gym_rest';
-        questModalRegistry[restKey] = {
-          id: gymSessionId,
-          categoryLabel: 'PHỤC HỒI • REST DAY',
-          title: 'Ngày Nghỉ Phục Hồi Cơ Bắp',
-          subtitle: 'Giãn cơ nhẹ, đi bộ thư giãn và hồi đầy thể lực.',
-          statKey: 'VIT',
-          baseExp: 40,
-          gold: 15,
-          hpDelta: 20,
-          mpDelta: 15,
-          durationMins: 15,
-          isCompleted: gymDone
-        };
-        gymContainer.innerHTML = `
-          <div onclick="openRegisteredQuest('${restKey}')" class="p-4 rounded-xl border cursor-pointer transition active:scale-[0.99]
-            ${gymDone ? 'bg-emerald-500/10 border-emerald-500/40 opacity-80' : 'bg-slate-900/70 border-slate-800 hover:border-emerald-400/50'}">
-            <div class="flex items-center justify-between gap-3">
-              <div class="flex items-center gap-3">
-                <div class="w-11 h-11 rounded-xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-xl">🛌</div>
-                <div>
-                  <div class="text-sm font-bold ${gymDone ? 'line-through text-slate-400' : 'text-white'}">Phục hồi & Giãn cơ (Rest Day)</div>
-                  <div class="text-xs text-slate-400 mt-0.5">⏱ 15 phút • +40 VIT • +20 HP</div>
-                </div>
-              </div>
-              <span class="text-xs font-mono-num px-2.5 py-1 rounded-lg ${gymDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500/15 text-cyan-300'}">
-                ${gymDone ? '✓ Xong' : '⏱ Mở'}
-              </span>
-            </div>
-          </div>
-        `;
-      } else {
-        const splitName = GYM_SPLITS[sched.gymSplit];
-        const baseMins = state.gymSplitDurations[sched.gymSplit] || 60;
-        const durationMins = lowEnergy ? Math.max(20, Math.round(baseMins * 0.5)) : baseMins;
-        const exs = state.gymExercises.filter(e => e.split === sched.gymSplit);
-        const subDone = exs.filter(e => log.gymSubDone.includes(e.id)).length;
-        gymBadge.textContent = `${durationMins} phút`;
-
-        const gymKey = 'gym_main';
-        questModalRegistry[gymKey] = {
-          id: gymSessionId,
-          categoryLabel: 'BUỔI TẬP GYM • STR',
-          title: `Buổi tập: ${splitName}`,
-          subtitle: `Tổng thời lượng ${durationMins} phút • ${exs.length} động tác`,
-          statKey: 'STR',
-          baseExp: 100,
-          gold: 35,
-          hpDelta: -10,
-          mpDelta: 0,
-          durationMins,
-          isGymSession: true,
-          gymSplit: sched.gymSplit,
-          isCompleted: gymDone
-        };
-
-        gymContainer.innerHTML = `
-          <div onclick="openRegisteredQuest('${gymKey}')" class="p-4 rounded-xl border cursor-pointer transition active:scale-[0.99] space-y-3
-            ${gymDone ? 'bg-cyan-500/10 border-cyan-500/40 opacity-80' : 'bg-slate-900/70 border-red-500/30 hover:border-cyan-400/60'}">
-            <div class="flex items-start justify-between gap-3">
-              <div>
-                <div class="text-base font-extrabold ${gymDone ? 'line-through text-slate-400' : 'text-white'}">${splitName}</div>
-                <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs font-mono-num">
-                  <span class="px-2 py-0.5 rounded bg-red-500/15 text-red-300">⏱ ${durationMins} phút</span>
-                  <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300">🏋️ ${subDone}/${exs.length} động tác</span>
-                  <span class="text-cyan-400">+100 STR</span>
-                </div>
-              </div>
-              <span class="shrink-0 text-xs font-mono-num font-bold px-3 py-1.5 rounded-xl ${gymDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-cyan-500 text-slate-950'}">
-                ${gymDone ? '✓ Xong' : '▶ Bắt đầu'}
-              </span>
-            </div>
-            <div class="text-[11px] text-slate-400 border-t border-slate-800 pt-2">
-              Bấm vào thẻ để bật đồng hồ cả buổi (${durationMins}p) và tick từng động tác.
-            </div>
-          </div>
-        `;
-      }
-
-      // 2. STUDY & 3. MIND/RELAX
-      const filtered = getFilteredStudyMindForDay(sched.studyMode);
-      const studyItems = filtered.filter(i => i.group === 'STUDY');
-      const mindItems = filtered.filter(i => i.group !== 'STUDY');
-
-      const studyDone = studyItems.filter(i => log.completedIds.includes(`sm_${i.id}`)).length;
-      document.getElementById('quest-study-badge').textContent = `${studyDone}/${studyItems.length}`;
-
-      const renderQuestCard = (item, accentColor, mpDelta = 0) => {
-        const qId = `sm_${item.id}`;
-        const done = log.completedIds.includes(qId);
-        let mins = item.duration || 0;
-        if (mins > 0 && lowEnergy) {
-          mins = item.group === 'STUDY' ? Math.max(15, Math.round(mins * 0.4)) : Math.max(5, Math.round(mins * 0.4));
-        }
-        const regKey = `reg_${item.id}`;
-        questModalRegistry[regKey] = {
-          id: qId,
-          categoryLabel: `${item.group === 'STUDY' ? 'HỌC TẬP' : 'TÂM TRÍ'} • ${item.stat}`,
-          title: item.name,
-          subtitle: mins > 0 ? `Thời lượng mục tiêu: ${mins} phút` : 'Không giới hạn thời gian (Bấm giờ tự do)',
-          statKey: item.stat,
-          baseExp: item.baseExp || 40,
-          gold: 15,
-          hpDelta: 0,
-          mpDelta,
-          durationMins: mins,
-          isCompleted: done
-        };
-
-        return `
-          <div onclick="openRegisteredQuest('${regKey}')" class="p-3.5 rounded-xl border cursor-pointer transition active:scale-[0.99] flex items-center justify-between gap-3
-            ${done ? 'bg-cyan-500/10 border-cyan-500/35 opacity-75' : 'bg-slate-900/65 border-slate-800 hover:border-cyan-400/50'}">
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-semibold ${done ? 'line-through text-slate-400' : 'text-white'}">${item.name}</div>
-              <div class="flex flex-wrap items-center gap-2 mt-1 text-xs font-mono-num">
-                <span class="px-2 py-0.5 rounded ${accentColor}">${mins > 0 ? `⏱ ${mins} phút` : '⏱ Tự do'}</span>
-                <span class="text-cyan-400">+${item.baseExp} ${item.stat}</span>
-              </div>
-            </div>
-            <span class="shrink-0 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg ${done ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-cyan-300 border border-slate-700'}">
-              ${done ? '✓' : '⏱ Mở'}
-            </span>
-          </div>
-        `;
-      };
-
-      document.getElementById('quest-study-list').innerHTML = studyItems.length
-        ? studyItems.map(i => renderQuestCard(i, 'bg-cyan-500/15 text-cyan-300', -6)).join('')
-        : `<div class="text-xs text-slate-500 italic">Không có ca học bắt buộc trong ngày này.</div>`;
-
-      document.getElementById('quest-mind-list').innerHTML = mindItems.length
-        ? mindItems.map(i => renderQuestCard(i, 'bg-violet-500/15 text-violet-300', 20)).join('')
-        : `<div class="text-xs text-slate-500 italic">Thêm hoạt động Tu tâm/Thư giãn ở tab Cài Đặt.</div>`;
-
-      // 4. VIT CHECK-IN (NO FIXED DURATION -> STOPWATCH / INSTANT)
-      const vitId = `vit_${selectedDayKey}`;
-      const vitDone = log.completedIds.includes(vitId);
-      questModalRegistry['vit_main'] = {
-        id: vitId,
-        categoryLabel: 'SINH LỰC • VIT',
-        title: 'Ngủ đủ giấc / Ngủ trước 23h30',
-        subtitle: 'Nhiệm vụ không cố định thời gian — Bấm hoàn thành ngay để hồi +25 HP.',
-        statKey: 'VIT',
-        baseExp: 35,
-        gold: 10,
-        hpDelta: 25,
-        mpDelta: 10,
-        durationMins: 0,
-        isCompleted: vitDone
-      };
-
-      document.getElementById('quest-vit-container').innerHTML = `
-        <div onclick="openRegisteredQuest('vit_main')" class="p-3.5 rounded-xl border cursor-pointer transition active:scale-[0.99] flex items-center justify-between gap-3
-          ${vitDone ? 'bg-emerald-500/10 border-emerald-500/35 opacity-75' : 'bg-slate-900/65 border-slate-800 hover:border-emerald-400/50'}">
-          <div>
-            <div class="text-sm font-semibold ${vitDone ? 'line-through text-slate-400' : 'text-white'}">Ngủ đủ giấc / Ngủ trước 23h30</div>
-            <div class="text-xs text-emerald-400 font-mono-num mt-0.5">+35 VIT • +25 HP • +10 MP</div>
-          </div>
-          <span class="shrink-0 text-xs font-mono-num font-bold px-2.5 py-1.5 rounded-lg ${vitDone ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-emerald-300 border border-slate-700'}">
-            ${vitDone ? '✓ Xong' : '⏱ Mở'}
-          </span>
-        </div>
-      `;
-
-      // 5. SIDE QUESTS
-      const sqList = document.getElementById('quest-side-list');
-      if (log.sideQuests.length === 0) {
-        sqList.innerHTML = `<div class="text-xs text-slate-500 text-center py-2">Chưa có nhiệm vụ phụ nào.</div>`;
-      } else {
-        sqList.innerHTML = log.sideQuests.map(sq => {
-          const sqKey = `sq_${sq.id}`;
-          questModalRegistry[sqKey] = {
-            id: sq.id,
-            isSideQuest: true,
-            sideQuestId: sq.id,
-            categoryLabel: `SIDE QUEST • ${sq.stat}`,
-            title: sq.title,
-            subtitle: sq.mins > 0 ? `Đếm ngược ${sq.mins} phút` : 'Bấm giờ tự do hoặc hoàn thành ngay',
-            statKey: sq.stat,
-            baseExp: sq.exp || 30,
-            gold: 15,
-            durationMins: sq.mins || 0,
-            isCompleted: sq.done
-          };
-          return `
-            <div class="p-3 rounded-xl border flex items-center justify-between gap-2 ${sq.done ? 'bg-amber-500/10 border-amber-500/30 opacity-75' : 'bg-slate-900/65 border-slate-800'}">
-              <div onclick="openRegisteredQuest('${sqKey}')" class="flex-1 min-w-0 cursor-pointer">
-                <div class="text-sm font-medium ${sq.done ? 'line-through text-slate-400' : 'text-white'} truncate">${sq.title}</div>
-                <div class="text-[11px] font-mono-num text-amber-400">${sq.mins > 0 ? `⏱ ${sq.mins}p • ` : ''}+${sq.exp} ${sq.stat}</div>
-              </div>
-              <button onclick="deleteSideQuest('${sq.id}')" class="touch-btn w-9 h-9 rounded-lg text-slate-500 hover:text-red-400 flex items-center justify-center">✕</button>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    function addSideQuest(e) {
-      e.preventDefault();
-      const titleInput = document.getElementById('sq-title');
-      const stat = document.getElementById('sq-stat').value;
-      const mins = parseInt(document.getElementById('sq-mins').value, 10) || 0;
-      const log = getDayLog(selectedDayKey);
-      log.sideQuests.push({ id: 'sq_' + Date.now(), title: titleInput.value.trim(), stat, mins, exp: mins >= 30 ? 50 : 30, done: false });
-      titleInput.value = '';
-      document.getElementById('sq-mins').value = '';
-      saveState();
-      renderQuests();
-    }
-
-    function toggleSideQuest(sqId) {
-      const log = getDayLog(selectedDayKey);
-      const sq = log.sideQuests.find(s => s.id === sqId);
-      if (!sq) return;
-      sq.done = !sq.done;
-      applyQuestReward({ statKey: sq.stat, baseExp: sq.exp || 30, gold: 15, isCompleting: sq.done });
-    }
-
-    function deleteSideQuest(sqId) {
-      const log = getDayLog(selectedDayKey);
-      log.sideQuests = log.sideQuests.filter(s => s.id !== sqId);
-      saveState();
-      renderQuests();
-    }
-
-    /* =========================================================================
-       10. RENDER TAB 3: EXCEL-STYLE SETTINGS
-       ========================================================================= */
-    function renderSettings() {
-      // 1. Weekly Schedule
-      document.getElementById('excel-schedule-body').innerHTML = state.weeklySchedule.map((row, idx) => `
-        <tr>
-          <td class="font-mono-num font-bold text-cyan-300 text-center">${row.day}</td>
-          <td>
-            <select class="excel-select" onchange="updateScheduleRow(${idx}, 'studyMode', this.value)">
-              ${Object.entries(STUDY_MODES).map(([k, v]) => `<option value="${k}" ${row.studyMode === k ? 'selected' : ''}>${v}</option>`).join('')}
-            </select>
-          </td>
-          <td><input class="excel-input font-mono-num" type="text" value="${row.freeTime}" onchange="updateScheduleRow(${idx}, 'freeTime', this.value)" /></td>
-          <td>
-            <select class="excel-select" onchange="updateScheduleRow(${idx}, 'gymSplit', this.value)">
-              ${Object.entries(GYM_SPLITS).map(([k, v]) => `<option value="${k}" ${row.gymSplit === k ? 'selected' : ''}>${v}</option>`).join('')}
-            </select>
-          </td>
-        </tr>
-      `).join('');
-
-      // 2. Gym Split Total Durations
-      document.getElementById('dur-PUSH').value = state.gymSplitDurations.PUSH || 60;
-      document.getElementById('dur-PULL').value = state.gymSplitDurations.PULL || 60;
-      document.getElementById('dur-LEGS').value = state.gymSplitDurations.LEGS || 55;
-
-      // Gym Exercises Table
-      document.getElementById('excel-gym-body').innerHTML = state.gymExercises.map((ex, idx) => `
-        <tr>
-          <td>
-            <select class="excel-select" onchange="updateGymRow(${idx}, 'split', this.value)">
-              <option value="PUSH" ${ex.split === 'PUSH' ? 'selected' : ''}>Ngực - Vai - TS</option>
-              <option value="PULL" ${ex.split === 'PULL' ? 'selected' : ''}>Lưng - Tay trước</option>
-              <option value="LEGS" ${ex.split === 'LEGS' ? 'selected' : ''}>Chân - Bụng</option>
-            </select>
-          </td>
-          <td><input class="excel-input" type="text" value="${ex.name}" onchange="updateGymRow(${idx}, 'name', this.value)" /></td>
-          <td><input class="excel-input font-mono-num text-center" type="number" min="1" max="12" value="${ex.sets}" onchange="updateGymRow(${idx}, 'sets', parseInt(this.value)||3)" /></td>
-          <td><input class="excel-input font-mono-num text-center" type="text" value="${ex.reps}" onchange="updateGymRow(${idx}, 'reps', this.value)" /></td>
-          <td><input class="excel-input" type="text" value="${ex.note || ''}" placeholder="Mức tạ..." onchange="updateGymRow(${idx}, 'note', this.value)" /></td>
-          <td class="text-center"><button onclick="deleteGymRow(${idx})" class="touch-btn text-slate-500 hover:text-red-400">✕</button></td>
-        </tr>
-      `).join('');
-
-      // 3. Study & Mind Table
-      document.getElementById('excel-study-body').innerHTML = state.studyMindItems.map((item, idx) => `
-        <tr>
-          <td><input class="excel-input" type="text" value="${item.name}" onchange="updateStudyRow(${idx}, 'name', this.value)" /></td>
-          <td>
-            <select class="excel-select" onchange="updateStudyRow(${idx}, 'group', this.value)">
-              <option value="STUDY" ${item.group === 'STUDY' ? 'selected' : ''}>Học tập</option>
-              <option value="MIND" ${item.group === 'MIND' ? 'selected' : ''}>Tu tâm</option>
-              <option value="RELAX" ${item.group === 'RELAX' ? 'selected' : ''}>Thư giãn</option>
-              <option value="OTHER" ${item.group === 'OTHER' ? 'selected' : ''}>Khác</option>
-            </select>
-          </td>
-          <td>
-            <select class="excel-select font-mono-num" onchange="updateStudyRow(${idx}, 'stat', this.value)">
-              ${['INT', 'WIL', 'CHA', 'VIT', 'STR'].map(s => `<option value="${s}" ${item.stat === s ? 'selected' : ''}>${s}</option>`).join('')}
-            </select>
-          </td>
-          <td><input class="excel-input font-mono-num text-center" type="number" min="0" max="300" value="${item.duration}" onchange="updateStudyRow(${idx}, 'duration', parseInt(this.value)||0)" /></td>
-          <td>
-            <select class="excel-select" onchange="updateStudyRow(${idx}, 'applyMode', this.value)">
-              <option value="ALL" ${item.applyMode === 'ALL' ? 'selected' : ''}>Mọi ngày</option>
-              <option value="HALF_ONLY" ${item.applyMode === 'HALF_ONLY' ? 'selected' : ''}>Học nửa buổi</option>
-              <option value="FULL_ONLY" ${item.applyMode === 'FULL_ONLY' ? 'selected' : ''}>Học cả ngày</option>
-            </select>
-          </td>
-          <td><input class="excel-input font-mono-num text-center" type="number" min="5" max="500" value="${item.baseExp}" onchange="updateStudyRow(${idx}, 'baseExp', parseInt(this.value)||30)" /></td>
-          <td class="text-center"><button onclick="deleteStudyRow(${idx})" class="touch-btn text-slate-500 hover:text-red-400">✕</button></td>
-        </tr>
-      `).join('');
-
-      document.getElementById('settings-fin-btn').textContent = state.player.finUnlocked
-        ? '🔒 Khóa chỉ số Tài chính (FIN)'
-        : '🔓 Mở khóa chỉ số Tài chính (FIN)';
-    }
-
-    function updateScheduleRow(idx, field, val) { state.weeklySchedule[idx][field] = val; saveState(); showToast('Đã lưu lịch tuần', 'Bảng nhiệm vụ đã tự động cập nhật.', 'cyan'); }
-    function updateGymDuration(split, val) { state.gymSplitDurations[split] = Math.max(10, parseInt(val, 10) || 60); saveState(); showToast('Đã lưu thời lượng buổi tập', `${GYM_SPLITS[split]}: ${state.gymSplitDurations[split]} phút.`, 'cyan'); }
-    function updateGymRow(idx, field, val) { state.gymExercises[idx][field] = val; saveState(); }
-    function addGymRow() { state.gymExercises.push({ id: 'g_' + Date.now(), split: 'PUSH', name: 'Bài tập mới', sets: 3, reps: '10-12', note: '' }); saveState(); renderSettings(); }
-    function deleteGymRow(idx) { state.gymExercises.splice(idx, 1); saveState(); renderSettings(); }
-    function updateStudyRow(idx, field, val) { state.studyMindItems[idx][field] = val; saveState(); }
-    function addStudyMindRow() { state.studyMindItems.push({ id: 'sm_' + Date.now(), name: 'Nhiệm vụ mới', group: 'STUDY', stat: 'INT', duration: 30, applyMode: 'ALL', baseExp: 40 }); saveState(); renderSettings(); }
-    function deleteStudyRow(idx) { state.studyMindItems.splice(idx, 1); saveState(); renderSettings(); }
-
-    /* =========================================================================
-       11. RENDER TAB 4: SHOP & BACKUP
-       ========================================================================= */
-    function renderShop() {
-      document.getElementById('shop-gold-balance').textContent = state.player.gold;
-      document.getElementById('shop-items-grid').innerHTML = state.shopItems.map(item => {
-        const canAfford = state.player.gold >= item.cost;
-        return `
-          <div class="sys-panel p-4 flex flex-col justify-between gap-3">
-            <div class="flex items-start justify-between gap-2">
-              <div class="text-sm font-bold text-white">${item.name}</div>
-              <button onclick="deleteShopItem('${item.id}')" class="text-slate-500 hover:text-red-400 px-1">✕</button>
-            </div>
-            <div class="flex items-center justify-between pt-2 border-t border-slate-800">
-              <span class="font-mono-num font-bold text-amber-400 text-sm">🪙 ${item.cost}G</span>
-              <button onclick="redeemShopItem('${item.id}')" class="touch-btn px-3.5 rounded-xl text-xs font-bold transition ${canAfford ? 'bg-amber-500 hover:bg-amber-400 text-slate-950' : 'bg-slate-800 text-slate-500'}">
-                Đổi thưởng
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
-
-      const hist = document.getElementById('shop-history-list');
-      hist.innerHTML = state.shopHistory.length
-        ? state.shopHistory.slice().reverse().map(h => `
-            <div class="p-2.5 rounded-xl bg-slate-900/70 border border-slate-800 flex items-center justify-between text-xs">
-              <div><div class="text-slate-200 font-medium">${h.name}</div><div class="text-[10px] text-slate-500 font-mono-num">${h.date}</div></div>
-              <span class="font-mono-num text-amber-400 font-bold">-${h.cost}G</span>
-            </div>
-          `).join('')
-        : `<div class="text-xs text-slate-500 italic">Chưa có lịch sử đổi thưởng.</div>`;
-    }
-
-    function addShopItem(e) {
-      e.preventDefault();
-      const name = document.getElementById('shop-name').value.trim();
-      const cost = parseInt(document.getElementById('shop-cost').value, 10);
-      if (!name || isNaN(cost)) return;
-      state.shopItems.push({ id: 'sh_' + Date.now(), name, cost });
-      document.getElementById('shop-name').value = '';
-      document.getElementById('shop-cost').value = '';
-      saveState();
-      renderShop();
-      showToast('🪙 ĐÃ THÊM VẬT PHẨM', `Đã thêm "${name}" vào Cửa hàng.`, 'gold');
-    }
-
-    function deleteShopItem(id) { state.shopItems = state.shopItems.filter(i => i.id !== id); saveState(); renderShop(); }
-
-    function redeemShopItem(id) {
-      const item = state.shopItems.find(i => i.id === id);
-      if (!item) return;
-      if (state.player.gold < item.cost) {
-        showToast('KHÔNG ĐỦ GOLD', `Bạn cần thêm ${item.cost - state.player.gold} Gold.`, 'danger');
-        return;
-      }
-      state.player.gold -= item.cost;
-      state.shopHistory.push({ name: item.name, cost: item.cost, date: new Date().toLocaleString('vi-VN') });
-      saveState();
-      renderAll();
-      showToast('🎉 ĐỔI THƯỞNG THÀNH CÔNG', `Hãy tận hưởng "${item.name}" nhé!`, 'gold');
-    }
-
-    function exportData() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `system_os_backup_${getTodayDateString()}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      showToast('⬇ XUẤT FILE THÀNH CÔNG', 'File sao lưu JSON đã được tải xuống.', 'cyan');
-    }
-
-    function importData(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        try {
-          const imported = JSON.parse(e.target.result);
-          if (!imported.player || !imported.weeklySchedule) throw new Error('Invalid');
-          state = imported;
-          saveState();
-          renderAll();
-          showToast('⬆ NHẬP DỮ LIỆU THÀNH CÔNG', 'Đã khôi phục toàn bộ tiến độ.', 'levelup');
-        } catch {
-          showToast('LỖI FILE BACKUP', 'File JSON không hợp lệ.', 'danger');
-        }
-      };
-      reader.readAsText(file);
-      event.target.value = '';
-    }
-
-    function confirmResetData() {
-      showConfirm('Khôi phục mặc định?', 'Toàn bộ chỉ số, EXP và bảng cài đặt sẽ quay về mặc định. Bạn nên xuất file Backup trước.', () => {
-        state = getDefaultState();
-        saveState();
-        renderAll();
-        showToast('ĐÃ ĐẶT LẠI', 'Hệ thống đã quay về trạng thái mặc định.', 'cyan');
-      });
-    }
-
-    function renderAll() {
-      renderDashboard();
-      renderQuests();
-      renderSettings();
-      renderShop();
-    }
-
-    window.addEventListener('DOMContentLoaded', renderAll);
-  </script>
-<script>
-/* ===== BẢN SỬA LỖI: dán ngay trên </body> ===== */
-
-// Nhật ký theo ngày thật (tuần mới nhiệm vụ tự làm mới)
-function dateOf(dayKey) {
-  const idx = k => DAYS_INFO.findIndex(d => d.key === k);
-  const d = new Date();
-  d.setDate(d.getDate() + idx(dayKey) - idx(getTodayDayKey()));
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-function getDayLog(dayKey) {
-  const k = dateOf(dayKey);
-  const log = state.dailyLogs[k] || (state.dailyLogs[k] = { completedIds: [], sideQuests: [] });
-  log.gymSubDone = log.gymSubDone || [];
-  return log;
-}
-
-// Đổi ký tự dễ làm vỡ giao diện, tắt FIN, rồi lưu
-function cleanData(obj) {
-  for (const k in obj) {
-    if (typeof obj[k] === 'string') obj[k] = obj[k].replace(/[<>"']/g, c => ({ '<': '‹', '>': '›', '"': '”', "'": '’' }[c]));
-    else if (obj[k] && typeof obj[k] === 'object') cleanData(obj[k]);
-  }
-}
-function saveState() {
-  cleanData(state);
-  state.player.finUnlocked = false;
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
-}
-
-// Chuyển dữ liệu cũ, ngắt chuỗi nếu bỏ ngày
-function refreshData() {
-  const today = getTodayDateString(), last = state.player.lastActiveDate;
-  const key = getTodayDayKey();
-  if (state.dailyLogs[key] && last === today) state.dailyLogs[today] = state.dailyLogs[key];
-  DAYS_INFO.forEach(d => delete state.dailyLogs[d.key]);
-  if (last && (new Date(today) - new Date(last)) / 86400000 > 1) state.player.streakDays = 0;
-  saveState();
-}
-
-// Chỉ đánh dấu nhiệm vụ của hôm nay; tính chuỗi trước khi cộng thưởng
-function canCheck() {
-  if (selectedDayKey === getTodayDayKey()) return true;
-  showToast('Chưa thể đánh dấu', 'Chỉ hoàn thành được nhiệm vụ của hôm nay.', 'danger');
-  return false;
-}
-const oldToggleItem = toggleQuestItem, oldToggleSide = toggleSideQuest, oldReward = applyQuestReward;
-toggleQuestItem = (...args) => { if (canCheck()) oldToggleItem(...args); };
-toggleSideQuest = id => { if (canCheck()) oldToggleSide(id); };
-applyQuestReward = opts => { if (opts.isCompleting) checkAndUpdateStreak(); oldReward(opts); };
-
-// Đồng hồ tính theo giờ thực, không trôi khi chuyển tab
-function toggleModalTimer() {
-  ensureAudioContext();
-  stopAlarmSound();
-  if (modalTimer.running) stopModalTimerInterval();
-  else {
-    const down = modalTimer.mode === 'countdown';
-    if (down && modalTimer.currentSeconds <= 0) modalTimer.currentSeconds = modalTimer.totalSeconds;
-    const start = Date.now(), from = modalTimer.currentSeconds;
-    modalTimer.running = true;
-    modalTimer.intervalId = setInterval(() => {
-      const passed = Math.floor((Date.now() - start) / 1000);
-      modalTimer.currentSeconds = down ? Math.max(0, from - passed) : from + passed;
-      if (down && modalTimer.currentSeconds === 0) { stopModalTimerInterval(); startAlarmSound(); }
-      updateModalTimerUI();
-    }, 250);
-  }
-  updateModalTimerUI();
-}
-
-// Bỏ phần thừa: FIN, biểu đồ radar, nút test chuông, gợi ý vuốt bảng
-delete STAT_META.FIN;
-function renderRadarChart() {}
-const radarPanel = document.getElementById('radar-container').parentElement;
-const statsColumn = document.getElementById('stats-grid').parentElement;
-statsColumn.appendChild(document.getElementById('dash-today-summary').parentElement);
-statsColumn.style.gridColumn = '1 / -1';
-statsColumn.querySelector('h2').textContent = 'Chỉ số';
-radarPanel.style.display = 'none';
-document.getElementById('settings-fin-btn').style.display = 'none';
-document.querySelector('[onclick="testAlarmSound()"]').remove();
-document.querySelectorAll('[class*="sm:hidden"]').forEach(el => { if (el.textContent.includes('Vuốt')) el.remove(); });
-
-refreshData();
-
-// Để mở qua đêm: sang ngày mới thì làm mới
-let openedOn = getTodayDateString();
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden || openedOn === getTodayDateString()) return;
-  openedOn = getTodayDateString();
-  selectedDayKey = getTodayDayKey();
-  closeTimerModal();
-  refreshData();
-  renderAll();
-});
-</script>
-<script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
-</script>
+  <script src="units.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
