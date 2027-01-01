@@ -373,23 +373,6 @@
     window.getSelection().removeAllRanges();
   }
 
-  function showWords() {
-    const list = store.get('words') || [];
-    openBox('Sổ từ vựng', list.length ? list.map((x, i) => `<div class="word-row"><strong>${esc(x.word)}</strong>
-      <button type="button" class="btn-ghost" data-del="${i}">Xóa</button><p>${esc(x.context)}</p>
-      <input class="q-input" data-mean="${i}" value="${esc(x.meaning)}" placeholder="Nghĩa của bạn"></div>`).join('')
-      : '<p>Chưa có từ nào. Trong bài đọc, bôi đen một từ rồi bấm "Lưu từ".</p>');
-    $$('[data-del]', overlay).forEach((b) => b.addEventListener('click', () => {
-      list.splice(Number(b.dataset.del), 1);
-      store.set('words', list);
-      showWords();
-    }));
-    $$('[data-mean]', overlay).forEach((input) => input.addEventListener('input', () => {
-      list[input.dataset.mean].meaning = input.value;
-      store.set('words', list);
-    }));
-  }
-
   function submit(auto) {
     if (!state || state.submitted) return;
     const blank = Array.from(questions.keys()).filter((n) => !isAnswered(n)).length;
@@ -811,6 +794,7 @@
     hlButton.hidden = wordButton.hidden = true;
     home.hidden = false;
     showResume();
+    if (vocabPage) vocabPage.hidden = true;
   }
 
   function showResume() {
@@ -894,6 +878,186 @@
     [data-theme=dark] .passage-content .ev.ev-seen:not(.active-evidence){background:#3A3214}
     [data-theme=dark] .drawer{background:var(--bg-card)}
     @keyframes evidencePulse{50%{box-shadow:0 0 0 6px rgba(251,146,60,0)}}
+  </style>`);
+
+  /* ---------- Sổ từ vựng (trang riêng) ---------- */
+  const GROQ_MODEL = 'openai/gpt-oss-20b'; // Groq đổi model thì sửa dòng này
+  const FIELDS = [['word', 'Từ'], ['pos', 'Loại từ'], ['level', 'Cấp độ'], ['ipa', 'Phiên âm'], ['meaning', 'Nghĩa']];
+  let vocabPage;
+  const getWords = () => store.get('words') || [];
+  const setWords = (list) => store.set('words', list);
+  const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
+  const button = (act, text, extra = '') => `<button type="button" class="btn-ghost" data-act="${act}" ${extra}>${text}</button>`;
+
+  function showWords(note) {
+    if (!vocabPage) {
+      vocabPage = Object.assign(document.createElement('main'), { className: 'vocab' });
+      document.body.appendChild(vocabPage);
+      vocabPage.addEventListener('click', onVocabClick);
+      vocabPage.addEventListener('input', (e) => {
+        const row = e.target.closest('[data-word]');
+        if (!row || !e.target.dataset.field) return;
+        const list = getWords();
+        list[row.dataset.word][e.target.dataset.field] = e.target.value;
+        setWords(list);
+      });
+    }
+    vocabPage.hidden = false;
+    const input = (x, field, label) => `<input class="q-input" data-field="${field}" value="${esc(x[field] || '')}" placeholder="${label}" aria-label="${label}">`;
+    const rows = getWords().map((x, i) => `<div class="v-item" data-word="${i}">
+      <div class="v-row">${FIELDS.map(([f, label]) => input(x, f, label)).join('')}
+        <div class="v-actions">${button('say', 'Nghe')}${button('lookup', 'Tra')}${button('more', 'Ví dụ')}${button('delete', 'Xóa')}</div></div>
+      <div class="v-more" hidden><label>Câu trong bài đọc</label>${input(x, 'context', 'Chưa có')}
+        <label>Ví dụ 1</label>${input(x, 'example', 'Bấm Tra để điền')}<label>Ví dụ 2</label>${input(x, 'example2', 'Bấm Tra để điền')}</div></div>`).join('');
+    vocabPage.innerHTML = `<div class="v-head">${button('home', 'Trang chủ')}<h2>Sổ từ vựng</h2>
+      ${button('add', 'Thêm từ')}${button('all', 'Tra từ còn trống')}${button('practice', 'Luyện tập')}${button('key', 'Khóa Groq')}</div>
+      <p class="v-note" role="status">${esc(note || 'Phiên âm và cấp độ do AI điền nên chỉ là ước lượng, sửa trực tiếp nếu sai.')}</p>
+      ${rows || '<p>Chưa có từ nào. Bôi đen chữ trong bài đọc rồi bấm "Lưu từ", hoặc bấm "Thêm từ".</p>'}`;
+  }
+
+  function askKey() {
+    const key = window.prompt('Dán khóa API Groq (chỉ lưu trên trình duyệt này). Để trống để xóa khóa:', store.get('groq-key') || '');
+    if (key !== null) store.set('groq-key', key.trim());
+    return store.get('groq-key');
+  }
+
+  // Một lần gọi tra nhiều từ; chỉ điền vào ô còn trống
+  async function lookup(words) {
+    const key = store.get('groq-key') || askKey();
+    if (!key || !words.length) return;
+    showWords('Đang tra...');
+    const payload = words.map((x) => ({ word: x.word, context: x.context || '' }));
+    try {
+      const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: GROQ_MODEL,
+          reasoning_effort: 'low',
+          response_format: { type: 'json_object' },
+          messages: [
+            { role: 'system', content: 'You are an English-Vietnamese learner dictionary. Reply with JSON {"items":[{"word","pos","level","ipa","meaning","example","example2"}]}, one item per input word, same order. pos: part of speech. level: CEFR A1-C2. ipa: British IPA. meaning: short Vietnamese meaning matching the context if given. example and example2: two different short English sentences, each containing the word in exactly the same form as given.' },
+            { role: 'user', content: JSON.stringify(payload) }
+          ]
+        })
+      });
+      if (!response.ok) {
+        throw new Error(response.status === 401 ? 'Khóa Groq không đúng, bấm "Khóa Groq" để nhập lại.' : response.status === 429 ? 'Đã chạm giới hạn lượt gọi, thử lại sau.' : 'Groq báo lỗi ' + response.status);
+      }
+      const items = JSON.parse((await response.json()).choices[0].message.content).items || [];
+      const list = getWords(); // đọc lại để không đè chỗ vừa sửa
+      words.forEach((w, i) => {
+        const item = items.find((x) => norm(x.word) === norm(w.word)) || items[i];
+        const target = list.find((x) => x.word === w.word);
+        if (!item || !target) return;
+        ['pos', 'level', 'ipa', 'meaning', 'example', 'example2'].forEach((f) => { if (!target[f]) target[f] = String(item[f] || ''); });
+      });
+      setWords(list);
+      showWords('Đã tra xong.');
+    } catch (error) {
+      showWords('Không tra được. ' + error.message);
+    }
+  }
+
+  function onVocabClick(e) {
+    const act = e.target.dataset.act;
+    if (!act) return;
+    const row = e.target.closest('[data-word]');
+    const list = getWords();
+    const item = row && list[row.dataset.word];
+    if (act === 'home') vocabPage.hidden = true;
+    if (act === 'back') showWords();
+    if (act === 'key') askKey();
+    if (act === 'add') {
+      const word = (window.prompt('Từ mới:') || '').trim();
+      if (word && !list.some((x) => norm(x.word) === norm(word))) setWords([{ word }, ...list]);
+      showWords();
+    }
+    if (act === 'delete' && window.confirm(`Xóa "${item.word}"?`)) {
+      list.splice(Number(row.dataset.word), 1);
+      setWords(list);
+      showWords();
+    }
+    if (act === 'more') $('.v-more', row).hidden = !$('.v-more', row).hidden;
+    if (act === 'say' && window.speechSynthesis) {
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(item.word), { lang: 'en-GB', rate: 0.9 }));
+    }
+    if (act === 'lookup') lookup([item]);
+    if (act === 'all') lookup(list.filter((x) => !x.meaning || !x.example || !x.example2).slice(0, 15));
+    if (act === 'practice') startPractice();
+  }
+
+  // Mỗi từ: 1 trắc nghiệm + tối đa 2 đục lỗ; trộn ngẫu nhiên nhưng trắc nghiệm của từ luôn ra trước
+  function buildQuiz(list) {
+    const usable = list.filter((x) => x.word && x.meaning);
+    const queues = usable.map((x) => {
+      const pattern = new RegExp(`(^|[^A-Za-z])${x.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`, 'gi');
+      const blanks = [x.context, x.example, x.example2].filter((s) => s && s.search(pattern) >= 0).slice(0, 2)
+        .map((s) => ({ type: 'blank', item: x, text: s.replace(pattern, '$1_____') }));
+      const others = shuffle(usable.filter((o) => o !== x && o.meaning !== x.meaning).map((o) => o.meaning)).slice(0, 3);
+      return [{ type: 'mcq', item: x, options: shuffle([x.meaning, ...others]) }, ...blanks];
+    });
+    const quiz = [];
+    let left;
+    while ((left = queues.filter((q) => q.length)).length) quiz.push(left[Math.floor(Math.random() * left.length)].shift());
+    return quiz;
+  }
+
+  function startPractice() {
+    const list = getWords();
+    if (list.filter((x) => x.meaning).length < 4) return showWords('Cần ít nhất 4 từ đã có nghĩa để luyện tập.');
+    const quiz = buildQuiz(list);
+    let index = 0;
+    let score = 0;
+    const next = () => {
+      const q = quiz[index];
+      if (!q) {
+        vocabPage.innerHTML = `<div class="quiz"><h2>Đúng ${score}/${quiz.length} câu</h2>${button('practice', 'Luyện lại')} ${button('back', 'Về sổ từ')}</div>`;
+        return;
+      }
+      vocabPage.innerHTML = `<div class="quiz"><p class="v-note">Câu ${index + 1}/${quiz.length}</p>
+        ${q.type === 'mcq' ? `<h2>${esc(q.item.word)}</h2><div class="choices">${q.options.map((o) => button('', esc(o), `data-answer="${esc(o)}"`)).join('')}</div>`
+          : `<h2>Điền từ còn thiếu</h2><p>${esc(q.text)}</p><p class="v-note">Nghĩa: ${esc(q.item.meaning)}</p>
+             <input class="q-input" placeholder="Gõ từ..." autocomplete="off" autocapitalize="off" spellcheck="false"> <button type="button" class="btn-primary" data-check>Kiểm tra</button>`}
+        <div class="quiz-result"></div>${button('back', 'Dừng')}</div>`;
+      let done = false;
+      const finish = (ok) => {
+        if (done) return;
+        done = true;
+        if (ok) score++;
+        $$('[data-answer], [data-check], .quiz input', vocabPage).forEach((x) => { x.disabled = true; });
+        const result = $('.quiz-result', vocabPage);
+        result.innerHTML = `<p class="${ok ? 'feedback-correct' : 'feedback-wrong'} q-feedback">${ok ? 'Đúng' : 'Sai. Đáp án: ' + esc(q.type === 'mcq' ? q.item.meaning : q.item.word)}</p><button type="button" class="btn-primary">Tiếp</button>`;
+        $('button', result).addEventListener('click', () => { index++; next(); });
+        $('button', result).focus();
+      };
+      $$('[data-answer]', vocabPage).forEach((b) => b.addEventListener('click', () => finish(b.dataset.answer === q.item.meaning)));
+      const input = $('.quiz input', vocabPage);
+      if (!input) return;
+      const check = () => { if (norm(input.value)) finish(norm(input.value) === norm(q.item.word)); };
+      $('[data-check]', vocabPage).addEventListener('click', check);
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); check(); } });
+      input.focus();
+    };
+    next();
+  }
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .vocab{position:fixed;inset:0;z-index:75;overflow:auto;background:var(--bg-page);padding:16px}
+    .vocab>*{max-width:1100px;margin-left:auto;margin-right:auto}
+    .vocab .btn-ghost,.vocab .btn-primary{min-height:34px;height:auto;padding:6px 12px}
+    .v-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+    .v-head h2{margin:0;flex:1;font-size:20px}
+    .v-note{color:var(--text-muted)}
+    .v-item{background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius);padding:8px;margin-bottom:8px}
+    .v-row{display:grid;grid-template-columns:1.3fr .7fr .5fr 1fr 2fr auto;gap:6px;align-items:center}
+    .vocab .v-item .q-input{max-width:none;min-width:0}
+    .v-actions{display:flex;gap:4px}
+    .v-more{display:grid;gap:4px;margin-top:8px}
+    .quiz{max-width:560px;margin-top:8vh}
+    .quiz .choices{margin-bottom:12px}
+    @media (max-width:900px){.v-row{grid-template-columns:1fr 1fr}.v-row input:nth-child(5),.v-actions{grid-column:1/-1}}
   </style>`);
 
   /* ---------- Khởi động ---------- */
