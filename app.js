@@ -889,6 +889,13 @@
   const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
   const button = (act, text, extra = '') => `<button type="button" class="btn-ghost" data-act="${act}" ${extra}>${text}</button>`;
 
+  const AI_FIELDS = ['pos', 'level', 'ipa', 'meaning', 'example', 'example2'];
+  let editing = -1;
+  const openRows = new Set();
+  // chỉ cần tra khi còn ô trống hoặc từ đã bị sửa khác với lần tra trước
+  const needsLookup = (x) => AI_FIELDS.some((f) => !x[f]) || (!!x.looked && x.looked !== norm(x.word));
+  const mark = (text, word) => esc(text).split(esc(word)).join(`<b>${esc(word)}</b>`);
+
   function showWords(note) {
     if (!vocabPage) {
       vocabPage = Object.assign(document.createElement('main'), { className: 'vocab' });
@@ -896,35 +903,56 @@
       vocabPage.addEventListener('click', onVocabClick);
       vocabPage.addEventListener('input', (e) => {
         const row = e.target.closest('[data-word]');
-        if (!row || !e.target.dataset.field) return;
+        if (!row) return;
         const list = getWords();
-        list[row.dataset.word][e.target.dataset.field] = e.target.value;
+        const item = list[row.dataset.word];
+        if (e.target.type === 'checkbox') item.picked = e.target.checked;
+        else item[e.target.dataset.field] = e.target.value;
         setWords(list);
+        const count = $('[data-picked]', vocabPage);
+        if (count) count.textContent = list.filter((x) => x.picked).length;
       });
     }
     vocabPage.hidden = false;
-    const input = (x, field, label) => `<input class="q-input" data-field="${field}" value="${esc(x[field] || '')}" placeholder="${label}" aria-label="${label}">`;
-    const rows = getWords().map((x, i) => `<div class="v-item" data-word="${i}">
-      <div class="v-row">${FIELDS.map(([f, label]) => input(x, f, label)).join('')}
-        <div class="v-actions">${button('say', 'Nghe')}${button('lookup', 'Tra')}${button('more', 'Ví dụ')}${button('delete', 'Xóa')}</div></div>
-      <div class="v-more" hidden><label>Câu trong bài đọc</label>${input(x, 'context', 'Chưa có')}
-        <label>Ví dụ 1</label>${input(x, 'example', 'Bấm Tra để điền')}<label>Ví dụ 2</label>${input(x, 'example2', 'Bấm Tra để điền')}</div></div>`).join('');
+    const list = getWords();
+    const rows = list.map((x, i) => {
+      const labels = [...FIELDS, ['context', 'Câu trong bài đọc'], ['example', 'Ví dụ 1'], ['example2', 'Ví dụ 2']];
+      const body = editing === i
+        ? `<div class="v-form">${labels.map(([f, label]) => `<label>${label}<input class="q-input" data-field="${f}" value="${esc(x[f] || '')}"></label>`).join('')}</div>`
+        : `<div class="v-text"><div><strong>${esc(x.word)}</strong> <span class="v-ipa">${esc(x.ipa || '')}</span>
+              ${x.pos ? `<span class="v-tag">${esc(x.pos)}</span>` : ''}${x.level ? `<span class="v-tag solid">${esc(x.level)}</span>` : ''}</div>
+            <div>${esc(x.meaning || 'Chưa tra nghĩa')}</div></div>`;
+      const examples = [x.context, x.example, x.example2].filter(Boolean);
+      return `<div class="v-item" data-word="${i}">
+        <input type="checkbox" aria-label="Chọn ${esc(x.word)}" ${x.picked ? 'checked' : ''}>
+        ${body}
+        <div class="v-actions">${button('say', 'Nghe')}${needsLookup(x) ? button('lookup', 'Tra') : ''}${examples.length ? button('more', 'Ví dụ') : ''}${button('edit', editing === i ? 'Xong' : 'Sửa')}${button('delete', 'Xóa')}</div>
+        <ul class="v-more" ${openRows.has(x.word) ? '' : 'hidden'}>${examples.map((t) => `<li>${mark(t, x.word)}</li>`).join('')}</ul></div>`;
+    }).join('');
     vocabPage.innerHTML = `<div class="v-head">${button('home', 'Trang chủ')}<h2>Sổ từ vựng</h2>
-      ${button('add', 'Thêm từ')}${button('all', 'Tra từ còn trống')}${button('practice', 'Luyện tập')}${button('key', 'Khóa Groq')}</div>
-      <p class="v-note" role="status">${esc(note || 'Phiên âm và cấp độ do AI điền nên chỉ là ước lượng, sửa trực tiếp nếu sai.')}</p>
+        ${button('add', 'Thêm từ')}${button('all', 'Tra từ còn trống')}${button('key', 'Khóa Groq')}</div>
+      <div class="v-head v-pick">${button('pickall', 'Chọn tất cả')}${button('picknone', 'Bỏ chọn')}<span class="v-note">Đã chọn <b data-picked>${list.filter((x) => x.picked).length}</b>/${list.length}</span>
+        <span class="spacer"></span><button type="button" class="btn-primary" data-act="practice">Luyện tập</button></div>
+      <p class="v-note" role="status">${esc(note || '')}</p>
       ${rows || '<p>Chưa có từ nào. Bôi đen chữ trong bài đọc rồi bấm "Lưu từ", hoặc bấm "Thêm từ".</p>'}`;
   }
 
   function askKey() {
-    const key = window.prompt('Dán khóa API Groq (chỉ lưu trên trình duyệt này). Để trống để xóa khóa:', store.get('groq-key') || '');
-    if (key !== null) store.set('groq-key', key.trim());
-    return store.get('groq-key');
+    openBox('Khóa Groq', `<p>${store.get('groq-key') ? 'Đã lưu khóa. Dán khóa mới để thay.' : 'Dán khóa API Groq.'} Khóa chỉ lưu trên trình duyệt này.</p>
+      <input class="q-input" type="password" autocomplete="off"><p><button type="button" class="btn-primary">Lưu</button></p>`);
+    $('.box-body button', overlay).addEventListener('click', () => {
+      const key = $('.box-body input', overlay).value.trim();
+      if (key) store.set('groq-key', key);
+      closeBox();
+    });
   }
 
   // Một lần gọi tra nhiều từ; chỉ điền vào ô còn trống
   async function lookup(words) {
-    const key = store.get('groq-key') || askKey();
-    if (!key || !words.length) return;
+    const key = store.get('groq-key');
+    words = words.filter(needsLookup);
+    if (!words.length) return showWords('Các từ này đã tra rồi, không gọi thêm.');
+    if (!key) return askKey();
     showWords('Đang tra...');
     const payload = words.map((x) => ({ word: x.word, context: x.context || '' }));
     try {
@@ -950,7 +978,9 @@
         const item = items.find((x) => norm(x.word) === norm(w.word)) || items[i];
         const target = list.find((x) => x.word === w.word);
         if (!item || !target) return;
-        ['pos', 'level', 'ipa', 'meaning', 'example', 'example2'].forEach((f) => { if (!target[f]) target[f] = String(item[f] || ''); });
+        const changed = target.looked && target.looked !== norm(target.word);
+        AI_FIELDS.forEach((f) => { if (changed || !target[f]) target[f] = String(item[f] || ''); });
+        target.looked = norm(target.word);
       });
       setWords(list);
       showWords('Đã tra xong.');
@@ -971,30 +1001,49 @@
     if (act === 'add') {
       const word = (window.prompt('Từ mới:') || '').trim();
       if (word && !list.some((x) => norm(x.word) === norm(word))) setWords([{ word }, ...list]);
+      editing = -1;
       showWords();
     }
     if (act === 'delete' && window.confirm(`Xóa "${item.word}"?`)) {
       list.splice(Number(row.dataset.word), 1);
+      editing = -1;
       setWords(list);
       showWords();
     }
-    if (act === 'more') $('.v-more', row).hidden = !$('.v-more', row).hidden;
+    if (act === 'more') {
+      const more = $('.v-more', row);
+      more.hidden = !more.hidden;
+      openRows[more.hidden ? 'delete' : 'add'](item.word);
+    }
+    if (act === 'edit') {
+      editing = editing === Number(row.dataset.word) ? -1 : Number(row.dataset.word);
+      showWords();
+    }
+    if (act === 'pickall' || act === 'picknone') {
+      list.forEach((x) => { x.picked = act === 'pickall'; });
+      setWords(list);
+      showWords();
+    }
     if (act === 'say' && window.speechSynthesis) {
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(item.word), { lang: 'en-GB', rate: 0.9 }));
     }
     if (act === 'lookup') lookup([item]);
-    if (act === 'all') lookup(list.filter((x) => !x.meaning || !x.example || !x.example2).slice(0, 15));
+    if (act === 'all') lookup(list.filter(needsLookup).slice(0, 15));
     if (act === 'practice') startPractice();
   }
 
   // Mỗi từ: 1 trắc nghiệm + tối đa 2 đục lỗ; trộn ngẫu nhiên nhưng trắc nghiệm của từ luôn ra trước
   function buildQuiz(list) {
     const usable = list.filter((x) => x.word && x.meaning);
-    const queues = usable.map((x) => {
+    const pos = (x) => norm(x.pos);
+    const queues = usable.filter((x) => x.picked).map((x) => {
+      const rest = shuffle(list.filter((o) => o.word && norm(o.word) !== norm(x.word)));
+      const near = [...rest.filter((o) => pos(o) === pos(x)), ...rest.filter((o) => pos(o) !== pos(x))].slice(0, 3);
+      const bank = shuffle([x.word, ...near.map((o) => o.word)]);
       const pattern = new RegExp(`(^|[^A-Za-z])${x.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![A-Za-z])`, 'gi');
       const blanks = [x.context, x.example, x.example2].filter((s) => s && s.search(pattern) >= 0).slice(0, 2)
-        .map((s) => ({ type: 'blank', item: x, text: s.replace(pattern, '$1_____') }));
+        .map((s) => ({ type: 'blank', item: x, bank, text: s.replace(pattern, '$1_____') }));
       const others = shuffle(usable.filter((o) => o !== x && o.meaning !== x.meaning).map((o) => o.meaning)).slice(0, 3);
       return [{ type: 'mcq', item: x, options: shuffle([x.meaning, ...others]) }, ...blanks];
     });
@@ -1006,7 +1055,8 @@
 
   function startPractice() {
     const list = getWords();
-    if (list.filter((x) => x.meaning).length < 4) return showWords('Cần ít nhất 4 từ đã có nghĩa để luyện tập.');
+    if (list.filter((x) => x.meaning).length < 4) return showWords('Sổ cần ít nhất 4 từ đã có nghĩa để luyện tập.');
+    if (!list.some((x) => x.picked && x.meaning)) return showWords('Hãy tích ít nhất một từ đã có nghĩa.');
     const quiz = buildQuiz(list);
     let index = 0;
     let score = 0;
@@ -1018,7 +1068,7 @@
       }
       vocabPage.innerHTML = `<div class="quiz"><p class="v-note">Câu ${index + 1}/${quiz.length}</p>
         ${q.type === 'mcq' ? `<h2>${esc(q.item.word)}</h2><div class="choices">${q.options.map((o) => button('', esc(o), `data-answer="${esc(o)}"`)).join('')}</div>`
-          : `<h2>Điền từ còn thiếu</h2><p>${esc(q.text)}</p><p class="v-note">Nghĩa: ${esc(q.item.meaning)}</p>
+          : `<h2>Điền từ còn thiếu</h2><p>${esc(q.text)}</p><div class="v-bank">${q.bank.map((w) => `<span class="wb-chip">${esc(w)}</span>`).join('')}</div>
              <input class="q-input" placeholder="Gõ từ..." autocomplete="off" autocapitalize="off" spellcheck="false"> <button type="button" class="btn-primary" data-check>Kiểm tra</button>`}
         <div class="quiz-result"></div>${button('back', 'Dừng')}</div>`;
       let done = false;
@@ -1028,7 +1078,7 @@
         if (ok) score++;
         $$('[data-answer], [data-check], .quiz input', vocabPage).forEach((x) => { x.disabled = true; });
         const result = $('.quiz-result', vocabPage);
-        result.innerHTML = `<p class="${ok ? 'feedback-correct' : 'feedback-wrong'} q-feedback">${ok ? 'Đúng' : 'Sai. Đáp án: ' + esc(q.type === 'mcq' ? q.item.meaning : q.item.word)}</p><button type="button" class="btn-primary">Tiếp</button>`;
+        result.innerHTML = `<p class="${ok ? 'feedback-correct' : 'feedback-wrong'} q-feedback">${ok ? 'Đúng' : 'Sai. Đáp án: ' + esc(q.type === 'mcq' ? q.item.meaning : q.item.word)}${q.type === 'blank' ? '<br>Nghĩa: ' + esc(q.item.meaning) : ''}</p><button type="button" class="btn-primary">Tiếp</button>`;
         $('button', result).addEventListener('click', () => { index++; next(); });
         $('button', result).focus();
       };
@@ -1058,6 +1108,40 @@
     .quiz{max-width:560px;margin-top:8vh}
     .quiz .choices{margin-bottom:12px}
     @media (max-width:900px){.v-row{grid-template-columns:1fr 1fr}.v-row input:nth-child(5),.v-actions{grid-column:1/-1}}
+  </style>`);
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    :root:not([data-theme=dark]){--primary:#1D7A4C;--primary-hover:#145C38;--primary-soft:#E6F5EC;--bg-page:#F2F8F3;--border:#DAE9DF;--border-strong:#BDD8C7;--text-main:#162A1F;--text-muted:#587063}
+    :root[data-theme=dark]{--primary:#5FD08F;--primary-hover:#82DDA9;--primary-soft:#173527;--bg-page:#0D1610;--bg-card:#152119;--border:#25382C;--border-strong:#375042;--text-main:#DDECE2;--text-muted:#91AC9B}
+    .q-group-banner{border-color:var(--border)}
+    .q-input:focus,.q-select:focus{box-shadow:0 0 0 3px rgba(45,158,99,.25)}
+    .home{background:radial-gradient(circle at 50% 0,var(--primary-soft),var(--bg-page) 70%)}
+    .home h1{border:0}
+    .home-btn{border-radius:999px;box-shadow:var(--shadow-sm)}
+    .box-head{background:var(--primary-soft);border-radius:16px 16px 0 0}
+    .vocab>*{max-width:920px}
+    .v-pick{margin-top:14px;padding:8px 12px;background:var(--primary-soft);border-radius:12px}
+    .v-pick .v-note{margin:0}
+    .v-item{display:grid;grid-template-columns:auto 1fr auto;gap:10px 14px;align-items:center;padding:14px 16px;border-radius:14px;box-shadow:var(--shadow-sm)}
+    .v-item>input{width:18px;height:18px;accent-color:var(--primary)}
+    .v-item:has(>input:checked){border-color:var(--primary)}
+    .v-text{line-height:1.7;min-width:0}
+    .v-text strong{font-size:18px;color:var(--primary);margin-right:6px}
+    .v-ipa{color:var(--text-muted);margin-right:8px}
+    .v-tag{display:inline-block;font-size:12px;padding:0 8px;margin-right:4px;border-radius:999px;background:var(--primary-soft);color:var(--primary)}
+    .v-tag.solid{background:var(--primary);color:var(--bg-card);font-weight:700}
+    .v-actions{flex-wrap:wrap;justify-content:flex-end}
+    .vocab .v-actions .btn-ghost{font-size:12px;min-height:30px;padding:4px 9px;border-radius:999px}
+    .v-more{grid-column:2/-1;margin:0;padding:10px 12px 10px 28px;background:var(--bg-page);border-radius:10px;line-height:1.6}
+    .v-more b{color:var(--primary)}
+    .v-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;font-size:12px;color:var(--text-muted)}
+    .v-form label:nth-child(n+5){grid-column:1/-1}
+    .v-bank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+    .quiz{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow-sm);line-height:1.6}
+    .vocab .quiz{max-width:560px}
+    .quiz-result button{margin-bottom:10px}
+    .quiz>.btn-ghost{display:inline-block}
+    @media (max-width:900px){.v-item{grid-template-columns:auto 1fr}.v-actions{grid-column:1/-1}}
   </style>`);
 
   /* ---------- Khởi động ---------- */
