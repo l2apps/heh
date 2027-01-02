@@ -1053,6 +1053,12 @@
     return quiz;
   }
 
+  function speak(word) {
+    if (!window.speechSynthesis) return;
+    window.speechSynthesis.cancel();
+    window.speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(word), { lang: 'en-GB', rate: 0.9 }));
+  }
+
   function startPractice() {
     const list = getWords();
     if (list.filter((x) => x.meaning).length < 4) return showWords('Sổ cần ít nhất 4 từ đã có nghĩa để luyện tập.');
@@ -1063,26 +1069,48 @@
     const next = () => {
       const q = quiz[index];
       if (!q) {
-        vocabPage.innerHTML = `<div class="quiz"><h2>Đúng ${score}/${quiz.length} câu</h2>${button('practice', 'Luyện lại')} ${button('back', 'Về sổ từ')}</div>`;
+        vocabPage.innerHTML = `<div class="quiz done"><p class="q-kind">Hoàn thành</p><div class="q-score">${score}/${quiz.length}</div>
+          <p class="v-note">câu đúng</p><div class="q-foot">${button('back', 'Về sổ từ')}<button type="button" class="btn-primary" data-act="practice">Luyện lại</button></div></div>`;
         return;
       }
-      vocabPage.innerHTML = `<div class="quiz"><p class="v-note">Câu ${index + 1}/${quiz.length}</p>
-        ${q.type === 'mcq' ? `<h2>${esc(q.item.word)}</h2><div class="choices">${q.options.map((o) => button('', esc(o), `data-answer="${esc(o)}"`)).join('')}</div>`
-          : `<h2>Điền từ còn thiếu</h2><p>${esc(q.text)}</p><div class="v-bank">${q.bank.map((w) => `<span class="wb-chip">${esc(w)}</span>`).join('')}</div>
-             <input class="q-input" placeholder="Gõ từ..." autocomplete="off" autocapitalize="off" spellcheck="false"> <button type="button" class="btn-primary" data-check>Kiểm tra</button>`}
-        <div class="quiz-result"></div>${button('back', 'Dừng')}</div>`;
+      const mcq = q.type === 'mcq';
+      const listen = '<button type="button" class="btn-ghost q-say">Nghe</button>';
+      vocabPage.innerHTML = `<div class="quiz">
+        <div class="q-top"><span>Câu ${index + 1}/${quiz.length}</span><span>Đúng ${score}</span></div>
+        <div class="q-progress"><i style="width:${(index / quiz.length) * 100}%"></i></div>
+        <p class="q-kind">${mcq ? 'Chọn nghĩa đúng' : 'Điền từ còn thiếu'}</p>
+        ${mcq ? `<div class="q-word"><h2>${esc(q.item.word)}</h2>${listen}</div><p class="v-ipa">${esc(q.item.ipa || '')}</p>
+            <div class="q-choices">${q.options.map((o, i) => `<button type="button" data-answer="${esc(o)}"><b>${'ABCD'[i]}</b>${esc(o)}</button>`).join('')}</div>`
+          : `<p class="q-sentence">${esc(q.text).replace(/_____/g, '<span class="q-gap"></span>')}</p>
+            <div class="v-bank">${q.bank.map((w) => `<span class="wb-chip">${esc(w)}</span>`).join('')}</div>
+            <div class="q-type"><input class="q-input" placeholder="Gõ từ vào đây" autocomplete="off" autocapitalize="off" spellcheck="false"><button type="button" class="btn-primary" data-check>Kiểm tra</button></div>`}
+        <div class="quiz-result"></div>
+        <div class="q-foot">${button('back', 'Dừng')}<button type="button" class="btn-primary" data-next hidden>Tiếp</button></div></div>`;
+
+      // câu đục lỗ chỉ cho nghe sau khi trả lời, để không lộ đáp án
+      const bindSay = () => $('.q-say', vocabPage).addEventListener('click', () => speak(q.item.word));
+      if (mcq) { bindSay(); speak(q.item.word); }
+
       let done = false;
-      const finish = (ok) => {
+      const finish = (ok, chosen) => {
         if (done) return;
         done = true;
         if (ok) score++;
         $$('[data-answer], [data-check], .quiz input', vocabPage).forEach((x) => { x.disabled = true; });
-        const result = $('.quiz-result', vocabPage);
-        result.innerHTML = `<p class="${ok ? 'feedback-correct' : 'feedback-wrong'} q-feedback">${ok ? 'Đúng' : 'Sai. Đáp án: ' + esc(q.type === 'mcq' ? q.item.meaning : q.item.word)}${q.type === 'blank' ? '<br>Nghĩa: ' + esc(q.item.meaning) : ''}</p><button type="button" class="btn-primary">Tiếp</button>`;
-        $('button', result).addEventListener('click', () => { index++; next(); });
-        $('button', result).focus();
+        $$('[data-answer]', vocabPage).forEach((b) => {
+          if (b.dataset.answer === q.item.meaning) b.classList.add('right');
+          else if (b === chosen) b.classList.add('wrong');
+        });
+        $('.quiz-result', vocabPage).innerHTML = `<div class="q-feedback ${ok ? 'feedback-correct' : 'feedback-wrong'}">
+          <strong>${ok ? 'Chính xác' : 'Chưa đúng'}</strong>
+          ${mcq ? '' : `<div class="q-word"><span><b>${esc(q.item.word)}</b> ${esc(q.item.ipa || '')}<br>${esc(q.item.meaning)}</span>${listen}</div>`}</div>`;
+        if (!mcq) { bindSay(); speak(q.item.word); }
+        const go = $('[data-next]', vocabPage);
+        go.hidden = false;
+        go.focus();
       };
-      $$('[data-answer]', vocabPage).forEach((b) => b.addEventListener('click', () => finish(b.dataset.answer === q.item.meaning)));
+      $('[data-next]', vocabPage).addEventListener('click', () => { index++; next(); });
+      $$('[data-answer]', vocabPage).forEach((b) => b.addEventListener('click', () => finish(b.dataset.answer === q.item.meaning, b)));
       const input = $('.quiz input', vocabPage);
       if (!input) return;
       const check = () => { if (norm(input.value)) finish(norm(input.value) === norm(q.item.word)); };
@@ -1092,6 +1120,37 @@
     };
     next();
   }
+
+  document.head.insertAdjacentHTML('beforeend', `<style>
+    .v-pick .btn-primary{height:auto;min-height:46px;padding:10px 40px;font-size:16px;border-radius:999px}
+    .vocab .quiz{max-width:720px;margin-top:4vh;padding:32px;border-radius:24px}
+    .q-top{display:flex;justify-content:space-between;color:var(--text-muted);font-weight:600}
+    .q-progress{height:8px;margin:10px 0 24px;border-radius:99px;background:var(--primary-soft);overflow:hidden}
+    .q-progress i{display:block;height:100%;background:var(--primary)}
+    .q-kind{margin:0 0 8px;text-align:center;color:var(--text-muted);font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.08em}
+    .q-word{display:flex;align-items:center;justify-content:center;gap:14px}
+    .q-word h2{margin:0;font-size:clamp(30px,7vw,42px);color:var(--primary)}
+    .quiz>.v-ipa{text-align:center;margin:4px 0 22px}
+    .vocab .q-say{border-radius:999px;padding:6px 18px}
+    .q-choices{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .q-choices button{display:flex;align-items:center;gap:12px;min-height:68px;padding:12px 16px;text-align:left;font-size:16px;color:var(--text-main);background:var(--bg-card);border:2px solid var(--border);border-radius:16px;cursor:pointer}
+    .q-choices button:not(:disabled):hover{border-color:var(--primary);background:var(--primary-soft)}
+    .q-choices b{flex-shrink:0;width:30px;height:30px;display:grid;place-items:center;border-radius:50%;background:var(--primary-soft);color:var(--primary)}
+    .q-choices .right{border-color:var(--success);background:var(--success-bg)}
+    .q-choices .wrong{border-color:var(--danger);background:var(--danger-bg)}
+    .q-sentence{font-size:20px;line-height:1.9;text-align:center}
+    .q-gap{display:inline-block;width:110px;border-bottom:3px solid var(--primary)}
+    .quiz .v-bank{justify-content:center;margin:18px 0}
+    .quiz .wb-chip{font-size:16px;padding:8px 16px;border-radius:999px}
+    .q-type{display:flex;gap:10px}
+    .vocab .q-type .q-input{flex:1;max-width:none;min-width:0;height:50px;font-size:18px;text-align:center}
+    .quiz .q-feedback{font-size:16px;text-align:center}
+    .q-foot{display:flex;justify-content:space-between;gap:12px;margin-top:22px}
+    .vocab .q-foot button{min-height:46px;padding:8px 30px}
+    .quiz.done{text-align:center}
+    .q-score{font-size:64px;font-weight:700;color:var(--primary)}
+    @media (max-width:600px){.vocab .quiz{padding:18px;margin-top:0}.q-choices{grid-template-columns:1fr}}
+  </style>`);
 
   document.head.insertAdjacentHTML('beforeend', `<style>
     .vocab{position:fixed;inset:0;z-index:75;overflow:auto;background:var(--bg-page);padding:16px}
@@ -1138,8 +1197,6 @@
     .v-form label:nth-child(n+5){grid-column:1/-1}
     .v-bank{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
     .quiz{background:var(--bg-card);border:1px solid var(--border);border-radius:16px;padding:24px;box-shadow:var(--shadow-sm);line-height:1.6}
-    .vocab .quiz{max-width:560px}
-    .quiz-result button{margin-bottom:10px}
     .quiz>.btn-ghost{display:inline-block}
     @media (max-width:900px){.v-item{grid-template-columns:auto 1fr}.v-actions{grid-column:1/-1}}
   </style>`);
